@@ -5,6 +5,8 @@ export type Subject = {
   box: Box;
   kind: 'face' | 'person' | 'pet' | 'object' | 'salient';
   confidence: number;
+  /** What the object model called it, such as "dog" or "clock". */
+  label?: string;
 };
 
 export type Photo = {

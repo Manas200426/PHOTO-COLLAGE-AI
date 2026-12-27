@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Photos and usage data must not leave the device: the browser refuses every outside connection.
+         This also stops MediaPipe's built-in usage logging. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Smart Collage Maker</title>
   </head>
