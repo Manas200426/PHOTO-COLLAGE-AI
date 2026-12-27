@@ -60,4 +60,42 @@ describe('chooseCrop', () => {
     expect(crop.x).toBeCloseTo((1 - crop.w) / 2);
     expect(crop.x + crop.w).toBeLessThanOrEqual(1);
   });
+
+  it('keeps hair that reaches higher than usual, using the person box', () => {
+    const person = subject('person', 0.3, 0.2, 0.3, 0.75);
+    const face = subject('face', 0.4, 0.32, 0.1, 0.13);
+    const crop = chooseCrop(LANDSCAPE, 3, [person, face]);
+    expect(crop.y).toBeLessThan(0.2);
+    expect(holds(crop, face.box)).toBe(true);
+  });
+
+  it('keeps every head in a group when bodies pull the window down', () => {
+    const near = [subject('face', 0.15, 0.22, 0.22, 0.25), subject('person', 0, 0.15, 0.5, 0.85)];
+    const behind = [0.45, 0.62, 0.8].flatMap((x) => [
+      subject('face', x + 0.03, 0.09, 0.08, 0.13),
+      subject('person', x, 0.04, 0.16, 0.96),
+    ]);
+    const crop = chooseCrop(LANDSCAPE, 3, [...near, ...behind]);
+    for (const { box, kind } of [...near, ...behind]) {
+      if (kind === 'face') expect(holds(crop, box)).toBe(true);
+    }
+  });
+
+  it('keeps the top of a tall pet with no detected face', () => {
+    const crop = chooseCrop(LANDSCAPE, 3, [subject('pet', 0.5, 0.1, 0.4, 0.85)]);
+    expect(crop.y).toBeLessThan(0.1);
+  });
+
+  it('ignores a tiny background head', () => {
+    const face = subject('face', 0.4, 0.5, 0.2, 0.2);
+    const far = subject('face', 0.9, 0.02, 0.02, 0.03);
+    expect(holds(chooseCrop(LANDSCAPE, 3, [face, far]), face.box)).toBe(true);
+  });
+
+  it('stays on a close-up face that is taller than the window', () => {
+    const face = subject('face', 0.2, 0.2, 0.6, 0.6);
+    const crop = chooseCrop(PORTRAIT, 3, [face]);
+    expect(crop.y).toBeGreaterThanOrEqual(0.2);
+    expect(crop.y + crop.h).toBeLessThanOrEqual(0.8);
+  });
 });
