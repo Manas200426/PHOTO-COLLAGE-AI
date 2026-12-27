@@ -12,6 +12,7 @@ export function App() {
   const [status, setStatus] = useState('');
   const layouts = useMemo(() => (photos.length > 0 ? rankLayouts(photos) : []), [photos]);
   const images = useMemo(() => new Map(photos.map((p) => [p.id, p.detectionBitmap])), [photos]);
+  const originals = useMemo(() => new Map(photos.map((p) => [p.id, p.bitmap])), [photos]);
 
   async function handlePick(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
@@ -47,7 +48,7 @@ export function App() {
       {error && <p role="alert">{error}</p>}
       <div className="photos">
         {layouts.map((layout, i) => (
-          <CollageCard key={layout.id} layout={layout} rank={i + 1} images={images} />
+          <CollageCard key={layout.id} layout={layout} rank={i + 1} images={images} originals={originals} />
         ))}
       </div>
       {photos.length > 0 && (

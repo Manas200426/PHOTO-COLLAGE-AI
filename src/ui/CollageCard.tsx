@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { drawCollage } from '../render/drawCollage';
+import { downloadBlob, EXPORT_SIZE, exportCollage } from '../render/exportCollage';
 import type { Layout } from '../types';
 
 const PREVIEW_SIZE = 900;
@@ -12,10 +13,31 @@ const LABELS: Record<string, string> = {
   imbalance: 'Space not matching importance',
 };
 
-type Props = { layout: Layout; rank: number; images: Map<string, ImageBitmap> };
+type Props = {
+  layout: Layout;
+  rank: number;
+  /** Small copies, for the preview. */
+  images: Map<string, ImageBitmap>;
+  /** Full-size photos, for the download. */
+  originals: Map<string, ImageBitmap>;
+};
 
-export function CollageCard({ layout, rank, images }: Props) {
+export function CollageCard({ layout, rank, images, originals }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleDownload() {
+    setSaving(true);
+    setError('');
+    try {
+      downloadBlob(await exportCollage(layout, originals), `collage-${rank}.png`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -30,6 +52,10 @@ export function CollageCard({ layout, rank, images }: Props) {
         <strong>
           #{rank} · score {layout.score.toFixed(1)}
         </strong>
+        <button type="button" onClick={handleDownload} disabled={saving}>
+          {saving ? 'Preparing…' : `Download PNG (${EXPORT_SIZE} × ${EXPORT_SIZE})`}
+        </button>
+        {error && <p role="alert">{error}</p>}
         <table>
           <tbody>
             {Object.entries(layout.breakdown).map(([name, points]) => (
