@@ -1,0 +1,27 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadPhotos } from './loadPhotos';
+
+const file = (name: string) => new File(['x'], name);
+const fakeBitmap = () => ({ width: 4000, height: 3000, close: vi.fn() });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('loadPhotos', () => {
+  it('asks for exactly three photos', async () => {
+    await expect(loadPhotos([file('a.jpg')])).rejects.toThrow('Pick exactly 3 photos. You picked 1.');
+  });
+
+  it('explains a HEIC failure and frees the photos that did load', async () => {
+    const opened: ReturnType<typeof fakeBitmap>[] = [];
+    vi.stubGlobal('createImageBitmap', async (source: unknown) => {
+      if (source instanceof File && source.name.endsWith('.heic')) throw new Error('bad');
+      const bitmap = fakeBitmap();
+      opened.push(bitmap);
+      return bitmap;
+    });
+
+    await expect(loadPhotos([file('a.jpg'), file('b.heic'), file('c.jpg')])).rejects.toThrow('HEIC');
+    expect(opened).toHaveLength(4);
+    opened.forEach((bitmap) => expect(bitmap.close).toHaveBeenCalled());
+  });
+});
