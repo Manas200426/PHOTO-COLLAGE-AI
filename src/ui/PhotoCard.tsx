@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { LoadedPhoto } from '../load/loadPhotos';
 import { orientationOf } from '../load/size';
 import type { Subject } from '../types';
+import { CropPreview } from './CropPreview';
 
 const COLORS: Record<Subject['kind'], string> = {
   face: '#ff2d55',
@@ -65,6 +66,7 @@ export function PhotoCard({ photo }: { photo: LoadedPhoto }) {
           ))}
         </ul>
       </figcaption>
+      <CropPreview photo={photo} />
     </figure>
   );
 }

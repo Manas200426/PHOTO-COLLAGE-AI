@@ -41,3 +41,18 @@ figcaption ul {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
+
+.crops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.crops canvas {
+  max-height: 11rem;
+}
+
+.crops small {
+  display: block;
+}
