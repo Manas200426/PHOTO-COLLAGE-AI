@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import type { Box, Cell, Subject } from '../types';
+import { claimOnSpace, scoreCells, type ScoredPhoto } from './score';
+
+const full: Box = { x: 0, y: 0, w: 1, h: 1 };
+const third = (i: number): Box => ({ x: i / 3, y: 0, w: 1 / 3, h: 1 });
+const cell = (i: number, crop: Box = full): Cell => ({ photoId: `${i}`, rect: third(i), crop });
+const photo = (subjects: Subject[] = []): ScoredPhoto => ({ id: 'p', subjects });
+const face = (x: number, size = 0.3): Subject => ({
+  kind: 'face',
+  box: { x, y: 0.4, w: size, h: size },
+  confidence: 0.9,
+});
+const empty = [photo(), photo(), photo()];
+
+describe('scoreCells', () => {
+  it('gives 100 when nothing is lost', () => {
+    const { score } = scoreCells(empty, [cell(0), cell(1), cell(2)]);
+    expect(score).toBeCloseTo(100);
+  });
+
+  it('charges for cropped photo area', () => {
+    const half = { x: 0, y: 0, w: 0.5, h: 1 };
+    const { breakdown } = scoreCells(empty, [cell(0, half), cell(1, half), cell(2, half)]);
+    expect(breakdown.cropLoss).toBeCloseTo(10);
+  });
+
+  it('judges faces by the worst one, not the average', () => {
+    const crop = { x: 0, y: 0, w: 0.7, h: 1 };
+    const one = [photo([face(0.65)]), photo(), photo()];
+    const many = [photo([face(0.65), face(0.05), face(0.35)]), photo(), photo()];
+    const cells = [cell(0, crop), cell(1), cell(2)];
+    expect(scoreCells(many, cells).breakdown.faceCut).toBeCloseTo(scoreCells(one, cells).breakdown.faceCut);
+    expect(scoreCells(one, cells).breakdown.faceCut).toBeGreaterThan(30);
+  });
+
+  it('charges for a face too small to see', () => {
+    const { breakdown } = scoreCells([photo([face(0.5, 0.02)]), photo(), photo()], [cell(0), cell(1), cell(2)]);
+    expect(breakdown.smallSubject).toBeGreaterThan(5);
+  });
+
+  it('charges when the photo with more in it gets the same space', () => {
+    const { breakdown } = scoreCells([photo([face(0.3)]), photo(), photo()], [cell(0), cell(1), cell(2)]);
+    expect(breakdown.imbalance).toBeGreaterThan(0);
+  });
+});
+
+describe('claimOnSpace', () => {
+  it('is larger for a group than for one face, and for a face than for nothing', () => {
+    expect(claimOnSpace([face(0.1, 0.2), face(0.5, 0.2)])).toBeGreaterThan(claimOnSpace([face(0.1)]));
+    expect(claimOnSpace([face(0.1)])).toBeGreaterThan(claimOnSpace([]));
+  });
+});

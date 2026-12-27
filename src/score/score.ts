@@ -1,0 +1,110 @@
+import { mainHeads } from '../crop/chooseCrop';
+import type { Box, Cell, Photo, Subject } from '../types';
+import { EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
+
+export type ScoredPhoto = Pick<Photo, 'id' | 'subjects'>;
+
+const area = (box: Box) => box.w * box.h;
+
+/** The part of `box` that lies inside `crop`. */
+function visible(box: Box, crop: Box): Box {
+  const x = Math.max(box.x, crop.x);
+  const y = Math.max(box.y, crop.y);
+  return {
+    x,
+    y,
+    w: Math.max(0, Math.min(box.x + box.w, crop.x + crop.w) - x),
+    h: Math.max(0, Math.min(box.y + box.h, crop.y + crop.h) - y),
+  };
+}
+
+function cutShare(box: Box, crop: Box): number {
+  const total = area(box);
+  if (total === 0) return 0;
+  const cut = 1 - area(visible(box, crop)) / total;
+  return cut < 1e-9 ? 0 : cut;
+}
+
+/**
+ * The worst-cut head, hair included, so one lost face in a group is not averaged away.
+ * The square root makes even a small cut count.
+ */
+function faceCut(photos: ScoredPhoto[], cells: Cell[]): number {
+  const cuts = cells.flatMap((cell, i) => mainHeads(photos[i].subjects).map((head) => cutShare(head.withHair, cell.crop)));
+  return Math.sqrt(Math.max(0, ...cuts));
+}
+
+/** Share of all person, pet and object area that is cropped out. */
+function subjectCut(photos: ScoredPhoto[], cells: Cell[]): number {
+  let total = 0;
+  let cut = 0;
+  cells.forEach((cell, i) => {
+    for (const { kind, box } of photos[i].subjects) {
+      if (kind !== 'person' && kind !== 'pet' && kind !== 'object') continue;
+      total += area(box);
+      cut += area(box) * cutShare(box, cell.crop);
+    }
+  });
+  return total > 0 ? cut / total : 0;
+}
+
+/** Average share of each photo that is thrown away. */
+function cropLoss(cells: Cell[]): number {
+  return cells.reduce((sum, cell) => sum + Math.max(0, 1 - area(cell.crop)), 0) / cells.length;
+}
+
+/** For each photo, how far its main subject falls short of being easy to see. Worst one counts. */
+function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
+  const shortfalls = cells.map((cell, i) => {
+    const real = photos[i].subjects.filter((s) => s.kind !== 'salient');
+    const faces = real.filter((s) => s.kind === 'face');
+    const candidates = faces.length > 0 ? faces : real;
+    if (candidates.length === 0) return 0;
+
+    // Side length on the canvas of the biggest one.
+    const size = Math.max(
+      ...candidates.map(({ box }) => {
+        const shown = visible(box, cell.crop);
+        return Math.sqrt((shown.w / cell.crop.w) * cell.rect.w * (shown.h / cell.crop.h) * cell.rect.h);
+      }),
+    );
+    return Math.max(0, 1 - size / (faces.length > 0 ? MIN_VISIBLE.face : MIN_VISIBLE.other));
+  });
+  return Math.max(0, ...shortfalls);
+}
+
+/** How strongly a photo deserves space: by what is in it, and how many heads. */
+export function claimOnSpace(subjects: Subject[]): number {
+  const best = Math.max(0, ...subjects.map((s) => IMPORTANCE[s.kind]));
+  const heads = mainHeads(subjects).length;
+  return 1 + best + EXTRA_HEAD.weight * Math.min(EXTRA_HEAD.limit, Math.max(0, heads - 1));
+}
+
+/** How far the most short-changed cell is below the share of canvas its photo deserves. */
+function imbalance(photos: ScoredPhoto[], cells: Cell[]): number {
+  const claims = photos.map((photo) => claimOnSpace(photo.subjects));
+  const total = claims.reduce((a, b) => a + b, 0);
+  return Math.max(0, ...cells.map((cell, i) => 1 - area(cell.rect) / (claims[i] / total)));
+}
+
+/**
+ * `photos[i]` is the photo shown in `cells[i]`.
+ * The breakdown holds the points lost to each penalty.
+ */
+export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
+  const penalties: Record<Penalty, number> = {
+    faceCut: faceCut(photos, cells),
+    subjectCut: subjectCut(photos, cells),
+    cropLoss: cropLoss(cells),
+    smallSubject: smallSubject(photos, cells),
+    imbalance: imbalance(photos, cells),
+  };
+
+  const breakdown: Record<string, number> = {};
+  let score = 100;
+  for (const name of Object.keys(PENALTY_WEIGHTS) as Penalty[]) {
+    breakdown[name] = PENALTY_WEIGHTS[name] * penalties[name];
+    score -= breakdown[name];
+  }
+  return { score, breakdown };
+}

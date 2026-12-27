@@ -17,7 +17,7 @@ const BACKGROUND_HEAD = 0.06;
 /** Breathing room above the highest head, as a share of the window. */
 const HEADROOM = 0.04;
 
-type Head = { box: Box; withHair: Box; isFace: boolean };
+export type Head = { box: Box; withHair: Box; isFace: boolean };
 
 /** A stretch of a subject along the axis the window slides on. */
 type Span = { start: number; end: number; weight: number };
@@ -73,7 +73,7 @@ export function chooseCrop(photoAspect: number, cellAspect: number, subjects: Su
 }
 
 /** Detected faces, plus the top of any person or pet that has no detected face. */
-function mainHeads(subjects: Subject[]): Head[] {
+export function mainHeads(subjects: Subject[]): Head[] {
   const faces = subjects.filter((s) => s.kind === 'face').map((s) => s.box);
   const bodySubjects = subjects.filter((s) => s.kind === 'person' || s.kind === 'pet');
   const bodies = bodySubjects.map((s) => s.box);

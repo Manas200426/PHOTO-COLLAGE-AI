@@ -1,6 +1,8 @@
-import { useState, type ChangeEvent } from 'react';
+import { useMemo, useState, type ChangeEvent } from 'react';
 import { detectSubjects } from '../detect/detectSubjects';
+import { rankLayouts } from '../layout/rankLayouts';
 import { loadPhotos, releasePhoto, PHOTO_COUNT, type LoadedPhoto } from '../load/loadPhotos';
+import { CollageCard } from './CollageCard';
 import { PhotoCard } from './PhotoCard';
 
 export function App() {
@@ -8,6 +10,8 @@ export function App() {
   const [error, setError] = useState('');
   /** What is being worked on, or empty when idle. */
   const [status, setStatus] = useState('');
+  const layouts = useMemo(() => (photos.length > 0 ? rankLayouts(photos) : []), [photos]);
+  const images = useMemo(() => new Map(photos.map((p) => [p.id, p.detectionBitmap])), [photos]);
 
   async function handlePick(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
@@ -42,10 +46,20 @@ export function App() {
       {status && <p role="status">{status}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="photos">
-        {photos.map((photo) => (
-          <PhotoCard key={photo.id} photo={photo} />
+        {layouts.map((layout, i) => (
+          <CollageCard key={layout.id} layout={layout} rank={i + 1} images={images} />
         ))}
       </div>
+      {photos.length > 0 && (
+        <details>
+          <summary>What was detected, and crop previews</summary>
+          <div className="photos">
+            {photos.map((photo) => (
+              <PhotoCard key={photo.id} photo={photo} />
+            ))}
+          </div>
+        </details>
+      )}
     </main>
   );
 }

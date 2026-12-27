@@ -56,3 +56,22 @@ figcaption ul {
 .crops small {
   display: block;
 }
+
+canvas.collage {
+  width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+td:last-child {
+  padding-left: 1rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+details {
+  margin-top: 1.5rem;
+}
