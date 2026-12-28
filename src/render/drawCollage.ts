@@ -8,6 +8,9 @@ export function drawCollage(
   size: number,
 ): void {
   context.imageSmoothingQuality = 'high';
+  // Shows through wherever the layout leaves gaps.
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, size, size);
   for (const { photoId, rect, crop } of layout.cells) {
     const image = images.get(photoId)!;
     // Rounding both edges keeps neighbouring cells flush, with no seams.

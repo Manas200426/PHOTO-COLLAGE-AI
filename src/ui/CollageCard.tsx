@@ -56,16 +56,19 @@ export function CollageCard({ layout, rank, images, originals }: Props) {
           {saving ? 'Preparing…' : `Download PNG (${EXPORT_SIZE} × ${EXPORT_SIZE})`}
         </button>
         {error && <p role="alert">{error}</p>}
-        <table>
-          <tbody>
-            {Object.entries(layout.breakdown).map(([name, points]) => (
-              <tr key={name}>
-                <td>{LABELS[name]}</td>
-                <td>{points < 0.05 ? '0' : `−${points.toFixed(1)}`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <details>
+          <summary>Score details</summary>
+          <table>
+            <tbody>
+              {Object.entries(layout.breakdown).map(([name, points]) => (
+                <tr key={name}>
+                  <td>{LABELS[name]}</td>
+                  <td>{points < 0.05 ? '0' : `−${points.toFixed(1)}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       </figcaption>
     </figure>
   );

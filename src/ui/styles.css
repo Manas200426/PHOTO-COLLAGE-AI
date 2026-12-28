@@ -15,7 +15,7 @@ main {
 
 .photos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   gap: 1rem;
   align-items: start;
   margin-top: 1rem;
@@ -59,6 +59,8 @@ figcaption ul {
 
 canvas.collage {
   width: 100%;
+  /* Keeps a white border visible against the white page. */
+  box-shadow: 0 0 0 1px #ddd;
 }
 
 table {
@@ -72,13 +74,101 @@ td:last-child {
   white-space: nowrap;
 }
 
-details {
+main > details {
   margin-top: 1.5rem;
 }
 
-button {
-  align-self: flex-start;
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
+/* Comfortable to tap. */
+summary {
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+button,
+.picker {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #0b5fff;
+  color: #fff;
   font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+button {
+  margin-top: 0.5rem;
+}
+
+button:disabled,
+.picker:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The real file input is hidden but stays reachable by keyboard. */
+.picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.picker:focus-within {
+  outline: 3px solid #9bbcff;
+}
+
+fieldset {
+  display: flex;
+  gap: 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: bold;
+}
+
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+}
+
+[role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #ccd;
+  border-top-color: #0b5fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 30rem) {
+  .picker,
+  figure button {
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
 }
