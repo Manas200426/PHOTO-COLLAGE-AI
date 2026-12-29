@@ -1,33 +1,28 @@
-import { chooseCrop } from '../crop/chooseCrop';
 import { scoreCells } from '../score/score';
 import type { Box, Layout, Photo } from '../types';
 import { generateCandidates } from './candidates';
+import { fitPhoto, placeCell, type Fit } from './fitCell';
 
 export type LayoutPhoto = Pick<Photo, 'id' | 'width' | 'height' | 'subjects'>;
 
 /** Scores every candidate and returns the best ones that look different from each other. */
 export function rankLayouts(photos: LayoutPhoto[], count = 3): Layout[] {
   // Many candidates share a photo and cell shape, so each crop is worked out once.
-  const crops = new Map<string, Box>();
-  const cropFor = (index: number, rect: Box) => {
-    const { width, height, subjects } = photos[index];
+  const fits = new Map<string, Fit>();
+  const fitFor = (index: number, rect: Box) => {
     const aspect = rect.w / rect.h; // the canvas is square
     const key = `${index}:${aspect.toFixed(6)}`;
-    let crop = crops.get(key);
-    if (!crop) {
-      crop = chooseCrop(width / height, aspect, subjects);
-      crops.set(key, crop);
+    let fit = fits.get(key);
+    if (!fit) {
+      fit = fitPhoto(photos[index], aspect);
+      fits.set(key, fit);
     }
-    return crop;
+    return fit;
   };
 
   const scored: Layout[] = generateCandidates().map((candidate) => {
     const shown = candidate.order.map((index) => photos[index]);
-    const cells = candidate.rects.map((rect, i) => ({
-      photoId: shown[i].id,
-      rect,
-      crop: cropFor(candidate.order[i], rect),
-    }));
+    const cells = candidate.rects.map((rect, i) => placeCell(shown[i].id, rect, fitFor(candidate.order[i], rect)));
     return { id: candidate.id, cells, ...scoreCells(shown, cells) };
   });
 

@@ -1,10 +1,10 @@
 import { mainHeads } from '../crop/chooseCrop';
 import type { Box, Cell, Photo, Subject } from '../types';
-import { EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
+import { BLUR_BASE, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
 
 export type ScoredPhoto = Pick<Photo, 'id' | 'subjects'>;
 
-const area = (box: Box) => box.w * box.h;
+export const area = (box: Box) => box.w * box.h;
 
 /** The part of `box` that lies inside `crop`. */
 function visible(box: Box, crop: Box): Box {
@@ -18,7 +18,7 @@ function visible(box: Box, crop: Box): Box {
   };
 }
 
-function cutShare(box: Box, crop: Box): number {
+export function cutShare(box: Box, crop: Box): number {
   const total = area(box);
   if (total === 0) return 0;
   const cut = 1 - area(visible(box, crop)) / total;
@@ -53,6 +53,14 @@ function cropLoss(cells: Cell[]): number {
   return cells.reduce((sum, cell) => sum + Math.max(0, 1 - area(cell.crop)), 0) / cells.length;
 }
 
+/** Cells that show a blurred surround, charged more the more of the cell is blur. */
+function blurFill(cells: Cell[]): number {
+  const blurred = cells.map(({ rect, image }) =>
+    image ? BLUR_BASE + (1 - BLUR_BASE) * (1 - area(image) / area(rect)) : 0,
+  );
+  return blurred.reduce((a, b) => a + b, 0) / cells.length;
+}
+
 /** For each photo, how far its main subject falls short of being easy to see. Worst one counts. */
 function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
   const shortfalls = cells.map((cell, i) => {
@@ -65,7 +73,8 @@ function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
     const size = Math.max(
       ...candidates.map(({ box }) => {
         const shown = visible(box, cell.crop);
-        return Math.sqrt((shown.w / cell.crop.w) * cell.rect.w * (shown.h / cell.crop.h) * cell.rect.h);
+        const drawn = cell.image ?? cell.rect;
+        return Math.sqrt((shown.w / cell.crop.w) * drawn.w * (shown.h / cell.crop.h) * drawn.h);
       }),
     );
     return Math.max(0, 1 - size / (faces.length > 0 ? MIN_VISIBLE.face : MIN_VISIBLE.other));
@@ -98,6 +107,7 @@ export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
     cropLoss: cropLoss(cells),
     smallSubject: smallSubject(photos, cells),
     imbalance: imbalance(photos, cells),
+    blurFill: blurFill(cells),
   };
 
   const breakdown: Record<string, number> = {};

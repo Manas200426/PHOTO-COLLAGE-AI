@@ -3,13 +3,26 @@ import { drawCollage } from './drawCollage';
 
 export const EXPORT_SIZE = 2048;
 
-/** Renders a layout from the original photos as a PNG. */
-export function exportCollage(layout: Layout, originals: Map<string, ImageBitmap>): Promise<Blob> {
+export const FORMATS = {
+  png: { label: 'PNG', type: 'image/png', extension: 'png', quality: undefined },
+  jpeg: { label: 'JPEG', type: 'image/jpeg', extension: 'jpg', quality: 0.92 },
+};
+
+export type ImageFormat = keyof typeof FORMATS;
+
+/** Renders a layout from the original photos. */
+export function exportCollage(
+  layout: Layout,
+  originals: Map<string, ImageBitmap>,
+  format: ImageFormat,
+): Promise<Blob> {
+  const { type, label, quality } = FORMATS[format];
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = EXPORT_SIZE;
   drawCollage(canvas.getContext('2d')!, layout, originals, EXPORT_SIZE);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not create the PNG.'))), 'image/png');
+    const done = (blob: Blob | null) => (blob ? resolve(blob) : reject(new Error(`Could not create the ${label}.`)));
+    canvas.toBlob(done, type, quality);
   });
 }
 

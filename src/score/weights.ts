@@ -16,6 +16,7 @@ export const PENALTY_WEIGHTS = {
   cropLoss: 20,
   smallSubject: 10,
   imbalance: 5,
+  blurFill: 40,
 };
 
 export type Penalty = keyof typeof PENALTY_WEIGHTS;
@@ -25,3 +26,12 @@ export const MIN_VISIBLE = { face: 0.08, other: 0.2 };
 
 /** Extra claim on space for each head after the first, up to the limit. */
 export const EXTRA_HEAD = { weight: 0.25, limit: 4 };
+
+/**
+ * A crop that cuts more than this share of one of these is given up, and the whole
+ * photo is shown instead. Bodies, legs and arms may be trimmed.
+ */
+export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25 };
+
+/** Part of the blur penalty charged for any blurred cell, however thin the blur. */
+export const BLUR_BASE = 0.25;

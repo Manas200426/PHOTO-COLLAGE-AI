@@ -1,17 +1,12 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
-import { getDetectors } from '../detect/detectors';
-import { detectSubjects } from '../detect/detectSubjects';
-import { rankLayouts } from '../layout/rankLayouts';
 import { applySpacing, SPACING, type Spacing } from '../layout/spacing';
 import { loadPhotos, releasePhoto, PHOTO_COUNT, type LoadedPhoto } from '../load/loadPhotos';
 import { CollageCard } from './CollageCard';
 import { PhotoCard } from './PhotoCard';
 import type { Layout } from '../types';
+import { analyze } from '../worker/analyze';
 
 const SPACING_LABELS: Record<Spacing, string> = { none: 'None', thin: 'Thin', wide: 'Wide' };
-
-/** Lets a new message appear before work that blocks the page. */
-const nextPaint = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 export function App() {
   const [photos, setPhotos] = useState<LoadedPhoto[]>([]);
@@ -38,17 +33,8 @@ export function App() {
     let next: LoadedPhoto[] = [];
     try {
       next = await loadPhotos(files);
-      setStatus('Getting ready to analyze (slowest the first time)…');
-      await nextPaint();
-      await getDetectors();
-      for (const [i, photo] of next.entries()) {
-        setStatus(`Analyzing photo ${i + 1} of ${next.length}…`);
-        await nextPaint();
-        photo.subjects = await detectSubjects(photo.detectionBitmap);
-      }
-      setStatus('Arranging your collages…');
-      await nextPaint();
-      const ranked = rankLayouts(next);
+      const { subjects, layouts: ranked } = await analyze(next, setStatus);
+      next.forEach((photo, i) => (photo.subjects = subjects[i]));
       photos.forEach(releasePhoto);
       setPhotos(next);
       setLayouts(ranked);

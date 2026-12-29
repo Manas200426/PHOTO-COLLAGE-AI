@@ -1,5 +1,5 @@
-import { chooseCrop } from '../crop/chooseCrop';
 import type { Box, Layout } from '../types';
+import { fitPhoto, placeCell } from './fitCell';
 import type { LayoutPhoto } from './rankLayouts';
 
 /** Gap width as a share of the canvas. */
@@ -23,9 +23,9 @@ export function applySpacing(layout: Layout, photos: LayoutPhoto[], gap: number)
   if (gap === 0) return layout;
 
   const cells = layout.cells.map((cell) => {
-    const { width, height, subjects } = photos.find((p) => p.id === cell.photoId)!;
+    const photo = photos.find((p) => p.id === cell.photoId)!;
     const rect = inset(cell.rect, gap);
-    return { ...cell, rect, crop: chooseCrop(width / height, rect.w / rect.h, subjects) };
+    return placeCell(cell.photoId, rect, fitPhoto(photo, rect.w / rect.h));
   });
   return { ...layout, cells };
 }

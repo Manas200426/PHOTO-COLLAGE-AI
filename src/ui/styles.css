@@ -162,9 +162,17 @@ fieldset label {
   }
 }
 
+.downloads {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.downloads button {
+  flex: 1;
+}
+
 @media (max-width: 30rem) {
-  .picker,
-  figure button {
+  .picker {
     width: 100%;
   }
 

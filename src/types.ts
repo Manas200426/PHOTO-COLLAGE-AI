@@ -17,7 +17,16 @@ export type Photo = {
   subjects: Subject[];
 };
 
-export type Cell = { photoId: string; rect: Box; crop: Box };
+export type Cell = {
+  photoId: string;
+  rect: Box;
+  crop: Box;
+  /**
+   * Set when cropping would cut something important: the whole photo is shown in
+   * this part of `rect`, over a blurred copy of itself.
+   */
+  image?: Box;
+};
 
 export type Layout = {
   id: string;

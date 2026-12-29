@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawCollage } from '../render/drawCollage';
-import { downloadBlob, EXPORT_SIZE, exportCollage } from '../render/exportCollage';
+import { downloadBlob, EXPORT_SIZE, exportCollage, FORMATS, type ImageFormat } from '../render/exportCollage';
 import type { Layout } from '../types';
 
 const PREVIEW_SIZE = 900;
@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   cropLoss: 'Photo area cropped away',
   smallSubject: 'Subjects too small',
   imbalance: 'Space not matching importance',
+  blurFill: 'Whole photo shown on blur',
 };
 
 type Props = {
@@ -27,11 +28,11 @@ export function CollageCard({ layout, rank, images, originals }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleDownload() {
+  async function handleDownload(format: ImageFormat) {
     setSaving(true);
     setError('');
     try {
-      downloadBlob(await exportCollage(layout, originals), `collage-${rank}.png`);
+      downloadBlob(await exportCollage(layout, originals, format), `collage-${rank}.${FORMATS[format].extension}`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -52,9 +53,14 @@ export function CollageCard({ layout, rank, images, originals }: Props) {
         <strong>
           #{rank} · score {layout.score.toFixed(1)}
         </strong>
-        <button type="button" onClick={handleDownload} disabled={saving}>
-          {saving ? 'Preparing…' : `Download PNG (${EXPORT_SIZE} × ${EXPORT_SIZE})`}
-        </button>
+        <div className="downloads">
+          {(Object.keys(FORMATS) as ImageFormat[]).map((format) => (
+            <button key={format} type="button" onClick={() => handleDownload(format)} disabled={saving}>
+              Download {FORMATS[format].label}
+            </button>
+          ))}
+        </div>
+        <small>{saving ? 'Preparing…' : `${EXPORT_SIZE} × ${EXPORT_SIZE}. JPEG files are smaller.`}</small>
         {error && <p role="alert">{error}</p>}
         <details>
           <summary>Score details</summary>
