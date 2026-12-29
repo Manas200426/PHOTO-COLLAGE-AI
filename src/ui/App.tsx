@@ -1,26 +1,40 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
+import { panPhoto, swapPhotos } from '../edit/edit';
+import { aspectOf, CANVASES, type CanvasShape } from '../layout/canvas';
 import { applySpacing, SPACING, type Spacing } from '../layout/spacing';
-import { loadPhotos, releasePhoto, PHOTO_COUNT, type LoadedPhoto } from '../load/loadPhotos';
+import { loadPhotos, releasePhoto, MAX_PHOTOS, MIN_PHOTOS, type LoadedPhoto } from '../load/loadPhotos';
+import type { Layout } from '../types';
+import { analyze, rearrange } from '../worker/analyze';
+import { Choice } from './Choice';
 import { CollageCard } from './CollageCard';
 import { PhotoCard } from './PhotoCard';
-import type { Layout } from '../types';
-import { analyze } from '../worker/analyze';
 
 const SPACING_LABELS: Record<Spacing, string> = { none: 'None', thin: 'Thin', wide: 'Wide' };
+const SHAPE_LABELS = Object.fromEntries(
+  Object.entries(CANVASES).map(([key, { label }]) => [key, label]),
+) as Record<CanvasShape, string>;
 
 export function App() {
   const [photos, setPhotos] = useState<LoadedPhoto[]>([]);
   const [error, setError] = useState('');
   /** What is being worked on, or empty when idle. */
   const [status, setStatus] = useState('');
-  const [layouts, setLayouts] = useState<Layout[]>([]);
+  const [shape, setShape] = useState<CanvasShape>('square');
   const [spacing, setSpacing] = useState<Spacing>('none');
+  /** The collages as the app arranged them, and as they are after any edits. */
+  const [ranked, setRanked] = useState<Layout[]>([]);
+  const [layouts, setLayouts] = useState<Layout[]>([]);
   const spaced = useMemo(
     () => layouts.map((layout) => applySpacing(layout, photos, SPACING[spacing])),
     [layouts, photos, spacing],
   );
   const images = useMemo(() => new Map(photos.map((p) => [p.id, p.detectionBitmap])), [photos]);
   const originals = useMemo(() => new Map(photos.map((p) => [p.id, p.bitmap])), [photos]);
+
+  function show(next: Layout[]) {
+    setRanked(next);
+    setLayouts(next);
+  }
 
   async function handlePick(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
@@ -33,11 +47,11 @@ export function App() {
     let next: LoadedPhoto[] = [];
     try {
       next = await loadPhotos(files);
-      const { subjects, layouts: ranked } = await analyze(next, setStatus);
-      next.forEach((photo, i) => (photo.subjects = subjects[i]));
+      const result = await analyze(next, aspectOf(shape), setStatus);
+      next.forEach((photo, i) => (photo.subjects = result.subjects[i]));
       photos.forEach(releasePhoto);
       setPhotos(next);
-      setLayouts(ranked);
+      show(result.layouts);
     } catch (e) {
       next.forEach(releasePhoto);
       setError(e instanceof Error ? e.message : 'Could not analyze these photos.');
@@ -46,14 +60,39 @@ export function App() {
     }
   }
 
+  async function handleShape(next: CanvasShape) {
+    const previous = shape;
+    setShape(next);
+    if (photos.length === 0) return;
+    setError('');
+    setStatus('Arranging your collages…');
+    try {
+      show((await rearrange(photos, aspectOf(next), setStatus)).layouts);
+    } catch (e) {
+      setShape(previous);
+      setError((e as Error).message);
+    } finally {
+      setStatus('');
+    }
+  }
+
+  const change = (index: number, update: (layout: Layout) => Layout) =>
+    setLayouts((current) => current.map((layout, i) => (i === index ? update(layout) : layout)));
+
   return (
     <main>
       <h1>Smart Collage Maker</h1>
-      <p>Pick {PHOTO_COUNT} photos. They stay on your device.</p>
+      <p>
+        Pick {MIN_PHOTOS} to {MAX_PHOTOS} photos. They stay on your device.
+      </p>
       <label className="picker">
-        {layouts.length > 0 ? 'Choose other photos' : `Choose ${PHOTO_COUNT} photos`}
+        {layouts.length > 0 ? 'Choose other photos' : 'Choose photos'}
         <input type="file" accept="image/*,.heic,.heif" multiple disabled={status !== ''} onChange={handlePick} />
       </label>
+      <Choice name="Size" options={SHAPE_LABELS} value={shape} onChange={handleShape} disabled={status !== ''} />
+      {layouts.length > 0 && (
+        <Choice name="Spacing" options={SPACING_LABELS} value={spacing} onChange={setSpacing} />
+      )}
       {status && (
         <p role="status">
           <span className="spinner" aria-hidden="true" />
@@ -61,20 +100,19 @@ export function App() {
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {layouts.length > 0 && (
-        <fieldset>
-          <legend>Spacing</legend>
-          {(Object.keys(SPACING) as Spacing[]).map((option) => (
-            <label key={option}>
-              <input type="radio" name="spacing" checked={spacing === option} onChange={() => setSpacing(option)} />
-              {SPACING_LABELS[option]}
-            </label>
-          ))}
-        </fieldset>
-      )}
       <div className="photos">
         {spaced.map((layout, i) => (
-          <CollageCard key={layout.id} layout={layout} rank={i + 1} images={images} originals={originals} />
+          <CollageCard
+            // A new arrangement starts with editing switched off.
+            key={`${shape}:${layout.id}`}
+            layout={layout}
+            rank={i + 1}
+            images={images}
+            originals={originals}
+            onSwap={(a, b) => change(i, (l) => swapPhotos(l, a, b, photos))}
+            onPan={(cell, dx, dy) => change(i, (l) => panPhoto(l, cell, dx, dy))}
+            onReset={() => change(i, () => ranked[i])}
+          />
         ))}
       </div>
       {photos.length > 0 && (

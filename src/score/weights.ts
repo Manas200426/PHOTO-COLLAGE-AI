@@ -35,3 +35,9 @@ export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25 };
 
 /** Part of the blur penalty charged for any blurred cell, however thin the blur. */
 export const BLUR_BASE = 0.25;
+
+/**
+ * With more than three photos, uneven sizes are what spoils a collage, so imbalance
+ * weighs more and also covers a cell far bigger than its photo deserves.
+ */
+export const CROWD = { imbalanceWeight: 20, allowedExcess: 2 };

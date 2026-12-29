@@ -45,6 +45,17 @@ describe('scoreCells', () => {
   });
 });
 
+describe('imbalance with many photos', () => {
+  it('charges for one cell taking over the collage', () => {
+    const five = Array.from({ length: 5 }, () => photo());
+    const strip = (x: number, w: number): Cell => ({ photoId: 'p', rect: { x, y: 0, w, h: 1 }, crop: full });
+    const even = [0, 1, 2, 3, 4].map((i) => strip(i / 5, 1 / 5));
+    const hog = [strip(0, 0.6), ...[0, 1, 2, 3].map((i) => strip(0.6 + i / 10, 1 / 10))];
+    expect(scoreCells(five, even).breakdown.imbalance).toBeCloseTo(0);
+    expect(scoreCells(five, hog).breakdown.imbalance).toBeGreaterThan(9);
+  });
+});
+
 describe('claimOnSpace', () => {
   it('is larger for a group than for one face, and for a face than for nothing', () => {
     expect(claimOnSpace([face(0.1, 0.2), face(0.5, 0.2)])).toBeGreaterThan(claimOnSpace([face(0.1)]));

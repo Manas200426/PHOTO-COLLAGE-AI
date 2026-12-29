@@ -1,29 +1,30 @@
 import type { Box, Layout } from '../types';
 import { drawBlurred } from './blur';
 
-/** Draws a layout onto a square canvas of `size` pixels. */
+/** Draws a layout onto a canvas of the given pixel size, which should have the layout's shape. */
 export function drawCollage(
   context: CanvasRenderingContext2D,
   layout: Layout,
   images: Map<string, ImageBitmap>,
-  size: number,
+  width: number,
+  height: number,
 ): void {
   context.imageSmoothingQuality = 'high';
   // Shows through wherever the layout leaves gaps.
   context.fillStyle = '#fff';
-  context.fillRect(0, 0, size, size);
+  context.fillRect(0, 0, width, height);
   for (const { photoId, rect, crop, image: inner } of layout.cells) {
     const image = images.get(photoId)!;
     const source = [crop.x * image.width, crop.y * image.height, crop.w * image.width, crop.h * image.height] as const;
-    if (inner) drawBlurred(context, image, pixels(rect, size));
-    context.drawImage(image, ...source, ...pixels(inner ?? rect, size));
+    if (inner) drawBlurred(context, image, pixels(rect, width, height));
+    context.drawImage(image, ...source, ...pixels(inner ?? rect, width, height));
   }
 }
 
 /** Left, top, width and height in pixels. */
-function pixels({ x, y, w, h }: Box, size: number): [number, number, number, number] {
+export function pixels({ x, y, w, h }: Box, width: number, height: number): [number, number, number, number] {
   // Rounding both edges keeps neighbouring cells flush, with no seams.
-  const left = Math.round(x * size);
-  const top = Math.round(y * size);
-  return [left, top, Math.round((x + w) * size) - left, Math.round((y + h) * size) - top];
+  const left = Math.round(x * width);
+  const top = Math.round(y * height);
+  return [left, top, Math.round((x + w) * width) - left, Math.round((y + h) * height) - top];
 }

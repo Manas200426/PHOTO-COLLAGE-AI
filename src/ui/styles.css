@@ -123,6 +123,7 @@ button:disabled,
 
 fieldset {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   margin: 1rem 0 0;
   padding: 0;
@@ -162,13 +163,29 @@ fieldset label {
   }
 }
 
-.downloads {
+.row {
   display: flex;
   gap: 0.5rem;
 }
 
-.downloads button {
+.row button {
   flex: 1;
+}
+
+button.secondary {
+  background: #e8edf7;
+  color: #0b2a66;
+}
+
+/* While editing, a finger on the collage moves the photo instead of scrolling the page. */
+canvas.collage.editing {
+  touch-action: none;
+  cursor: grab;
+  outline: 3px solid #0b5fff;
+}
+
+fieldset:disabled {
+  opacity: 0.6;
 }
 
 @media (max-width: 30rem) {

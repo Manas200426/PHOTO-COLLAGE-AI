@@ -7,8 +7,10 @@ const fakeBitmap = () => ({ width: 4000, height: 3000, close: vi.fn() });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('loadPhotos', () => {
-  it('asks for exactly three photos', async () => {
-    await expect(loadPhotos([file('a.jpg')])).rejects.toThrow('Pick exactly 3 photos. You picked 1.');
+  it('asks for 2 to 9 photos', async () => {
+    await expect(loadPhotos([file('a.jpg')])).rejects.toThrow('Pick 2 to 9 photos. You picked 1.');
+    const ten = Array.from({ length: 10 }, (_, i) => file(`${i}.jpg`));
+    await expect(loadPhotos(ten)).rejects.toThrow('You picked 10.');
   });
 
   it('explains a HEIC failure and frees the photos that did load', async () => {

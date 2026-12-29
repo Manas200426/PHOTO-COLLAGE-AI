@@ -1,11 +1,8 @@
 import type { Box } from '../types';
 
-export type Structure = 'columns' | 'rows' | 'big-left' | 'big-right' | 'big-top' | 'big-bottom';
-
 export type Candidate = {
   /** Unique, and the same from run to run. */
   id: string;
-  structure: Structure;
   /** Which photo (by index) goes in each rect. */
   order: number[];
   rects: Box[];
@@ -13,16 +10,7 @@ export type Candidate = {
 
 // Splits are counted in twentieths (steps of 0.05) so that no rounding errors build up.
 const UNITS = 20;
-const MIN_UNITS = 5; // no cell side below 0.25
-
-const ORDERS = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
+const MIN_SIDE = 0.25; // of the canvas's shorter side
 
 const rect = (x: number, y: number, w: number, h: number): Box => ({
   x: x / UNITS,
@@ -33,43 +21,73 @@ const rect = (x: number, y: number, w: number, h: number): Box => ({
 
 const transpose = ({ x, y, w, h }: Box): Box => ({ x: y, y: x, w: h, h: w });
 
-type Shape = { structure: Structure; splits: [number, number]; rects: Box[] };
+type Shape = { structure: string; splits: number[]; rects: Box[] };
 
-function shapes(): Shape[] {
-  const list: Shape[] = [];
+function permutations(n: number): number[][] {
+  if (n === 0) return [[]];
+  return permutations(n - 1).flatMap((rest) =>
+    Array.from({ length: n }, (_, at) => [...rest.slice(0, at), n - 1, ...rest.slice(at)]),
+  );
+}
 
-  for (let a = MIN_UNITS; a <= UNITS - 2 * MIN_UNITS; a++) {
-    for (let b = MIN_UNITS; a + b <= UNITS - MIN_UNITS; b++) {
-      const columns = [rect(0, 0, a, UNITS), rect(a, 0, b, UNITS), rect(a + b, 0, UNITS - a - b, UNITS)];
-      list.push({ structure: 'columns', splits: [a, b], rects: columns });
-      list.push({ structure: 'rows', splits: [a, b], rects: columns.map(transpose) });
-    }
+/** Two cells side by side or stacked. `min` is the smallest side along the split. */
+function halves(min: number): { splits: number[]; rects: Box[] }[] {
+  const list = [];
+  for (let a = min; a <= UNITS - min; a++) {
+    list.push({ splits: [a], rects: [rect(0, 0, a, UNITS), rect(a, 0, UNITS - a, UNITS)] });
   }
-
-  // The first rect is the big one, spanning the whole canvas in one direction.
-  for (let main = MIN_UNITS; main <= UNITS - MIN_UNITS; main++) {
-    for (let sub = MIN_UNITS; sub <= UNITS - MIN_UNITS; sub++) {
-      const rest = UNITS - main;
-      const left = [rect(0, 0, main, UNITS), rect(main, 0, rest, sub), rect(main, sub, rest, UNITS - sub)];
-      const right = [rect(rest, 0, main, UNITS), rect(0, 0, rest, sub), rect(0, sub, rest, UNITS - sub)];
-      list.push({ structure: 'big-left', splits: [main, sub], rects: left });
-      list.push({ structure: 'big-right', splits: [main, sub], rects: right });
-      list.push({ structure: 'big-top', splits: [main, sub], rects: left.map(transpose) });
-      list.push({ structure: 'big-bottom', splits: [main, sub], rects: right.map(transpose) });
-    }
-  }
-
   return list;
 }
 
-/** Every structure and split, with every assignment of the three photos to cells. */
-export function generateCandidates(): Candidate[] {
-  return shapes().flatMap(({ structure, splits, rects }) =>
-    ORDERS.map((order) => ({
-      id: `${structure}:${order.join('')}:${splits.join('-')}`,
-      structure,
-      order,
-      rects,
-    })),
+/** Three parallel strips. */
+function strips(min: number) {
+  const list = [];
+  for (let a = min; a <= UNITS - 2 * min; a++) {
+    for (let b = min; a + b <= UNITS - min; b++) {
+      const rects = [rect(0, 0, a, UNITS), rect(a, 0, b, UNITS), rect(a + b, 0, UNITS - a - b, UNITS)];
+      list.push({ splits: [a, b], rects });
+    }
+  }
+  return list;
+}
+
+/** One big cell on one side, two on the other. The first rect is the big one. */
+function bigAndTwo(minMain: number, minSub: number, bigFirst: boolean) {
+  const list = [];
+  for (let main = minMain; main <= UNITS - minMain; main++) {
+    for (let sub = minSub; sub <= UNITS - minSub; sub++) {
+      const rest = UNITS - main;
+      const [bigX, smallX] = bigFirst ? [0, main] : [rest, 0];
+      const rects = [rect(bigX, 0, main, UNITS), rect(smallX, 0, rest, sub), rect(smallX, sub, rest, UNITS - sub)];
+      list.push({ splits: [main, sub], rects });
+    }
+  }
+  return list;
+}
+
+function shapes(count: 2 | 3, canvasAspect: number): Shape[] {
+  // The smallest width and height in units. They differ on a canvas that is not square.
+  const minUnits = (shortOverAxis: number) => Math.ceil(MIN_SIDE * Math.min(1, shortOverAxis) * UNITS - 1e-9);
+  const minX = minUnits(1 / canvasAspect);
+  const minY = minUnits(canvasAspect);
+  const named = (structure: string, list: { splits: number[]; rects: Box[] }[], turned = false): Shape[] =>
+    list.map(({ splits, rects }) => ({ structure, splits, rects: turned ? rects.map(transpose) : rects }));
+
+  if (count === 2) return [...named('columns', halves(minX)), ...named('rows', halves(minY), true)];
+  return [
+    ...named('columns', strips(minX)),
+    ...named('rows', strips(minY), true),
+    ...named('big-left', bigAndTwo(minX, minY, true)),
+    ...named('big-right', bigAndTwo(minX, minY, false)),
+    ...named('big-top', bigAndTwo(minY, minX, true), true),
+    ...named('big-bottom', bigAndTwo(minY, minX, false), true),
+  ];
+}
+
+/** For 2 or 3 photos: every structure and split, with every assignment of photos to cells. */
+export function generateCandidates(count: 2 | 3, canvasAspect = 1): Candidate[] {
+  const orders = permutations(count);
+  return shapes(count, canvasAspect).flatMap(({ structure, splits, rects }) =>
+    orders.map((order) => ({ id: `${structure}:${order.join('')}:${splits.join('-')}`, order, rects })),
   );
 }

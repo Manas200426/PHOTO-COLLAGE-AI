@@ -1,7 +1,11 @@
 import type { Layout } from '../types';
 import { drawCollage } from './drawCollage';
 
-export const EXPORT_SIZE = 2048;
+/** Pixel size of the file: 2048 square, 2048 x 2560 for 4:5, 1440 x 2560 for 9:16. */
+export function exportSize(aspect: number) {
+  const height = aspect >= 1 ? 2048 : 2560;
+  return { width: Math.round(height * aspect), height };
+}
 
 export const FORMATS = {
   png: { label: 'PNG', type: 'image/png', extension: 'png', quality: undefined },
@@ -18,8 +22,10 @@ export function exportCollage(
 ): Promise<Blob> {
   const { type, label, quality } = FORMATS[format];
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = EXPORT_SIZE;
-  drawCollage(canvas.getContext('2d')!, layout, originals, EXPORT_SIZE);
+  const { width, height } = exportSize(layout.aspect);
+  canvas.width = width;
+  canvas.height = height;
+  drawCollage(canvas.getContext('2d')!, layout, originals, width, height);
   return new Promise((resolve, reject) => {
     const done = (blob: Blob | null) => (blob ? resolve(blob) : reject(new Error(`Could not create the ${label}.`)));
     canvas.toBlob(done, type, quality);

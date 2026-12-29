@@ -26,6 +26,8 @@ export type Cell = {
    * this part of `rect`, over a blurred copy of itself.
    */
   image?: Box;
+  /** Set when the user dragged the photo, so that its position is kept. */
+  moved?: boolean;
 };
 
 export type Layout = {
@@ -33,4 +35,8 @@ export type Layout = {
   cells: Cell[];
   score: number;
   breakdown: Record<string, number>;
+  /** Canvas width / height. */
+  aspect: number;
+  /** Set once the user has changed it by hand, after which the score no longer applies. */
+  edited?: boolean;
 };

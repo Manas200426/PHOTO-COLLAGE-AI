@@ -1,15 +1,14 @@
 import type { LoadedPhoto } from '../load/loadPhotos';
 import type { Layout, Subject } from '../types';
-import type { AnalyzeRequest, WorkerMessage } from './messages';
+import type { WorkerMessage, WorkerRequest } from './messages';
 
 /** Kept between runs, so the models load only once. */
 let worker: Worker | undefined;
 
-/** Detects and ranks layouts off the main thread, so the page stays responsive. One run at a time. */
-export function analyze(
-  photos: LoadedPhoto[],
-  onProgress: (message: string) => void,
-): Promise<{ subjects: Subject[][]; layouts: Layout[] }> {
+type Result = { subjects: Subject[][]; layouts: Layout[] };
+
+/** Runs one job off the main thread, so the page stays responsive. One job at a time. */
+function run(request: WorkerRequest, onProgress: (message: string) => void): Promise<Result> {
   worker ??= new Worker(new URL('./analyze.worker.ts', import.meta.url), { type: 'module' });
   const current = worker;
 
@@ -25,12 +24,21 @@ export function analyze(
       worker = undefined;
       reject(new Error('Could not analyze these photos.'));
     };
-
-    const request: AnalyzeRequest = {
-      // The bitmaps are copied to the worker. The page keeps its own for drawing.
-      bitmaps: photos.map((p) => p.detectionBitmap),
-      photos: photos.map(({ id, width, height }) => ({ id, width, height })),
-    };
+    // Bitmaps are copied to the worker. The page keeps its own for drawing.
     current.postMessage(request);
   });
+}
+
+const sizeOnly = ({ id, width, height }: LoadedPhoto) => ({ id, width, height });
+
+/** Finds what is in each photo and ranks layouts for a canvas shape. */
+export function analyze(photos: LoadedPhoto[], aspect: number, onProgress: (message: string) => void) {
+  const bitmaps = photos.map((p) => p.detectionBitmap);
+  return run({ type: 'analyze', bitmaps, photos: photos.map(sizeOnly), aspect }, onProgress);
+}
+
+/** Ranks layouts again without looking at the photos again. */
+export function rearrange(photos: LoadedPhoto[], aspect: number, onProgress: (message: string) => void) {
+  const analyzed = photos.map((p) => ({ ...sizeOnly(p), subjects: p.subjects }));
+  return run({ type: 'rank', photos: analyzed, aspect }, onProgress);
 }

@@ -1,6 +1,14 @@
-import { mainHeads } from '../crop/chooseCrop';
+import { mainHeads, type Head } from '../crop/chooseCrop';
 import type { Box, Cell, Photo, Subject } from '../types';
-import { BLUR_BASE, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
+import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
+
+// Ranking scores the same photos many thousands of times.
+const headCache = new WeakMap<Subject[], Head[]>();
+function headsOf(subjects: Subject[]): Head[] {
+  let heads = headCache.get(subjects);
+  if (!heads) headCache.set(subjects, (heads = mainHeads(subjects)));
+  return heads;
+}
 
 export type ScoredPhoto = Pick<Photo, 'id' | 'subjects'>;
 
@@ -30,7 +38,7 @@ export function cutShare(box: Box, crop: Box): number {
  * The square root makes even a small cut count.
  */
 function faceCut(photos: ScoredPhoto[], cells: Cell[]): number {
-  const cuts = cells.flatMap((cell, i) => mainHeads(photos[i].subjects).map((head) => cutShare(head.withHair, cell.crop)));
+  const cuts = cells.flatMap((cell, i) => headsOf(photos[i].subjects).map((head) => cutShare(head.withHair, cell.crop)));
   return Math.sqrt(Math.max(0, ...cuts));
 }
 
@@ -77,7 +85,9 @@ function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
         return Math.sqrt((shown.w / cell.crop.w) * drawn.w * (shown.h / cell.crop.h) * drawn.h);
       }),
     );
-    return Math.max(0, 1 - size / (faces.length > 0 ? MIN_VISIBLE.face : MIN_VISIBLE.other));
+    // With more than three photos every cell is smaller, so the bar drops with them.
+    const crowding = Math.sqrt(Math.min(1, 3 / cells.length));
+    return Math.max(0, 1 - size / (crowding * (faces.length > 0 ? MIN_VISIBLE.face : MIN_VISIBLE.other)));
   });
   return Math.max(0, ...shortfalls);
 }
@@ -85,15 +95,22 @@ function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
 /** How strongly a photo deserves space: by what is in it, and how many heads. */
 export function claimOnSpace(subjects: Subject[]): number {
   const best = Math.max(0, ...subjects.map((s) => IMPORTANCE[s.kind]));
-  const heads = mainHeads(subjects).length;
+  const heads = headsOf(subjects).length;
   return 1 + best + EXTRA_HEAD.weight * Math.min(EXTRA_HEAD.limit, Math.max(0, heads - 1));
 }
 
-/** How far the most short-changed cell is below the share of canvas its photo deserves. */
+/**
+ * How far the most short-changed cell is below the share of canvas its photo deserves.
+ * With many photos, also how far the greediest cell is above it.
+ */
 function imbalance(photos: ScoredPhoto[], cells: Cell[]): number {
   const claims = photos.map((photo) => claimOnSpace(photo.subjects));
   const total = claims.reduce((a, b) => a + b, 0);
-  return Math.max(0, ...cells.map((cell, i) => 1 - area(cell.rect) / (claims[i] / total)));
+  const ratios = cells.map((cell, i) => area(cell.rect) / (claims[i] / total));
+  const shortfall = Math.max(0, ...ratios.map((ratio) => 1 - ratio));
+  if (cells.length <= 3) return shortfall;
+  const excess = Math.max(0, ...ratios.map((ratio) => ratio - CROWD.allowedExcess));
+  return Math.min(1, Math.max(shortfall, excess));
 }
 
 /**
@@ -113,7 +130,8 @@ export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
   const breakdown: Record<string, number> = {};
   let score = 100;
   for (const name of Object.keys(PENALTY_WEIGHTS) as Penalty[]) {
-    breakdown[name] = PENALTY_WEIGHTS[name] * penalties[name];
+    const crowded = name === 'imbalance' && cells.length > 3;
+    breakdown[name] = (crowded ? CROWD.imbalanceWeight : PENALTY_WEIGHTS[name]) * penalties[name];
     score -= breakdown[name];
   }
   return { score, breakdown };

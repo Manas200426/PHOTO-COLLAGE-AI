@@ -8,6 +8,7 @@ const layout: Layout = {
   id: 'columns',
   score: 90,
   breakdown: {},
+  aspect: 1,
   cells: [0, 1, 2].map((i) => ({ photoId: `${i}`, rect: { x: i / 3, y: 0, w: 1 / 3, h: 1 }, crop: full })),
 };
 

@@ -15,7 +15,7 @@ const face: Subject = { kind: 'face', box: { x: 0.4, y: 0.2, w: 0.2, h: 0.25 }, 
 const trio = [photo('a', 4000, 3000, [face]), photo('b', 3000, 4000, [face]), photo('c', 3000, 4000)];
 
 describe('generateCandidates', () => {
-  const candidates = generateCandidates();
+  const candidates = generateCandidates(3);
 
   it('covers every structure, split and photo order, with unique ids', () => {
     // 21 column + 21 row splits, 121 splits for each "big" structure, times 6 orders.
