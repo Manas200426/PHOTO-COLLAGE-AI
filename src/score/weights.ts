@@ -15,12 +15,20 @@ export const PENALTY_WEIGHTS = {
   faceCut: 40,
   subjectCut: 25,
   cropLoss: 20,
+  squeeze: 20,
   smallSubject: 10,
   imbalance: 5,
   blurFill: 40,
 };
 
 export type Penalty = keyof typeof PENALTY_WEIGHTS;
+
+/**
+ * cropLoss is an average, so one photo squeezed into a strip can hide behind two that
+ * fit well. The most-cropped photo is charged for what it loses beyond `free`, in
+ * full at `free + span`.
+ */
+export const SQUEEZE = { free: 0.4, span: 0.4 };
 
 /** A subject smaller than this (side length as a share of the canvas) is hard to see. */
 export const MIN_VISIBLE = { face: 0.08, other: 0.2 };

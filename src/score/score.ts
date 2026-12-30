@@ -1,6 +1,6 @@
 import { mainHeads, type Head } from '../crop/chooseCrop';
 import type { Box, Cell, Photo, Subject } from '../types';
-import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, SCENERY, type Penalty } from './weights';
+import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, SCENERY, SQUEEZE, type Penalty } from './weights';
 
 // Ranking scores the same photos many thousands of times.
 const headCache = new WeakMap<Subject[], Head[]>();
@@ -67,6 +67,12 @@ function cropLoss(photos: ScoredPhoto[], cells: Cell[]): number {
   return Math.min(1, lost.reduce((a, b) => a + b, 0) / cells.length);
 }
 
+/** How badly the most-cropped photo is cut down, whatever is left of its subject. */
+function squeeze(cells: Cell[]): number {
+  const worst = Math.max(0, ...cells.map((cell) => 1 - area(cell.crop)));
+  return Math.min(1, Math.max(0, worst - SQUEEZE.free) / SQUEEZE.span);
+}
+
 /** Cells that show a blurred surround, charged more the more of the cell is blur. */
 function blurFill(cells: Cell[]): number {
   const blurred = cells.map(({ rect, image }) =>
@@ -130,6 +136,7 @@ export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
     faceCut: faceCut(photos, cells),
     subjectCut: subjectCut(photos, cells),
     cropLoss: cropLoss(photos, cells),
+    squeeze: squeeze(cells),
     smallSubject: smallSubject(photos, cells),
     imbalance: imbalance(photos, cells),
     blurFill: blurFill(cells),

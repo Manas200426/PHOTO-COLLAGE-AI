@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   faceCut: 'Faces or main subject cut',
   subjectCut: 'People, pets or objects cut',
   cropLoss: 'Photo area cropped away',
+  squeeze: 'One photo squeezed hard',
   smallSubject: 'Subjects too small',
   imbalance: 'Space not matching importance',
   blurFill: 'Whole photo shown on blur',

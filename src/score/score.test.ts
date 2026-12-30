@@ -25,6 +25,16 @@ describe('scoreCells', () => {
     expect(breakdown.cropLoss).toBeCloseTo(10);
   });
 
+  it('ranks a squeezed strip below an even share of the cropping', () => {
+    const wide = (w: number): Box => ({ x: (1 - w) / 2, y: 0, w, h: 1 });
+    // Both lose the same on average: one photo alone, or all three a little.
+    const strip = scoreCells(empty, [cell(0, wide(0.3)), cell(1), cell(2)]);
+    const even = scoreCells(empty, [cell(0, wide(23 / 30)), cell(1, wide(23 / 30)), cell(2, wide(23 / 30))]);
+    expect(strip.breakdown.cropLoss).toBeCloseTo(even.breakdown.cropLoss);
+    expect(even.breakdown.squeeze).toBe(0);
+    expect(strip.score).toBeLessThan(even.score - 10);
+  });
+
   it('judges faces by the worst one, not the average', () => {
     const crop = { x: 0, y: 0, w: 0.7, h: 1 };
     const one = [photo([face(0.65)]), photo(), photo()];
