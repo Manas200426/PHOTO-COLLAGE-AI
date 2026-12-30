@@ -1,6 +1,6 @@
 # Design directions
 
-Sample page only; no app screen uses this yet.
+Sample page. The app uses B, Blue hour (see `src/ui/styles.css`).
 
 Run `npm run dev` and open http://localhost:5173/design/index.html
 (add `#bluehour` for the second direction).

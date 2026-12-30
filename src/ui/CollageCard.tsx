@@ -69,7 +69,7 @@ export function CollageCard({ layout, rank, images, originals, paint, onSwap, on
     // The outline is drawn on the preview only, never in the download.
     if (editing && selected >= 0) {
       context.lineWidth = 12;
-      context.strokeStyle = '#0b5fff';
+      context.strokeStyle = '#abc0ff';
       context.strokeRect(...pixels(layout.cells[selected].rect, width, height));
     }
   }, [layout, images, paint, editing, selected]);
@@ -147,7 +147,12 @@ export function CollageCard({ layout, rank, images, originals, paint, onSwap, on
         </div>
         <div className="row">
           {(Object.keys(FORMATS) as ImageFormat[]).map((format) => (
-            <button key={format} type="button" onClick={() => handleDownload(format)} disabled={saving}>
+            <button
+              key={format}
+              type="button"
+              // One main action on the screen: the JPEG of the top pick.
+              className={rank === 1 && format === 'jpeg' ? undefined : 'secondary'}
+              onClick={() => handleDownload(format)} disabled={saving}>
               Download {FORMATS[format].label}
             </button>
           ))}

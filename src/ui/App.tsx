@@ -85,17 +85,27 @@ export function App() {
     setLayouts((current) => current.map((layout, i) => (i === index ? update(layout) : layout)));
 
   return (
-    <main>
-      <h1>Smart Collage Maker</h1>
-      <p>
-        Pick {MIN_PHOTOS} to {MAX_PHOTOS} photos. They stay on your device.
-      </p>
-      <label className="picker">
-        {layouts.length > 0 ? 'Choose other photos' : 'Choose photos'}
-        <input type="file" accept="image/*,.heic,.heif" multiple disabled={status !== ''} onChange={handlePick} />
-      </label>
-      <Choice name="Size" options={SHAPE_LABELS} value={shape} onChange={handleShape} disabled={status !== ''} />
-      {layouts.length > 0 && <BorderPicker value={border} onChange={setBorder} />}
+    <main className={layouts.length > 0 ? undefined : 'empty'}>
+      <div className="ambient" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="intro">
+        <h1>Smart Collage Maker</h1>
+        <p>
+          Pick {MIN_PHOTOS} to {MAX_PHOTOS} photos. They stay on your device.
+        </p>
+        {/* Once there are collages, downloading is the main action and this steps back. */}
+        <label className={layouts.length > 0 ? 'picker secondary' : 'picker'}>
+          {layouts.length > 0 ? 'Choose other photos' : 'Choose photos'}
+          <input type="file" accept="image/*,.heic,.heif" multiple disabled={status !== ''} onChange={handlePick} />
+        </label>
+      </div>
+      <div className="controls">
+        <Choice name="Size" options={SHAPE_LABELS} value={shape} onChange={handleShape} disabled={status !== ''} />
+        {layouts.length > 0 && <BorderPicker value={border} onChange={setBorder} />}
+      </div>
       {status && (
         <p role="status">
           <span className="spinner" aria-hidden="true" />
@@ -103,6 +113,15 @@ export function App() {
         </p>
       )}
       {error && <p role="alert">{error}</p>}
+      {status && layouts.length === 0 && (
+        <div className="photos" aria-hidden="true">
+          {[1, 2, 3].map((n) => (
+            <figure key={n}>
+              <span className="skeleton" />
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="photos">
         {framed.map((layout, i) => (
           <CollageCard
