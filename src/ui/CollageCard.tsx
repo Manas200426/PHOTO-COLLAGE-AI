@@ -69,7 +69,7 @@ export function CollageCard({ layout, rank, images, originals, paint, onSwap, on
     // The outline is drawn on the preview only, never in the download.
     if (editing && selected >= 0) {
       context.lineWidth = 12;
-      context.strokeStyle = '#abc0ff';
+      context.strokeStyle = '#7aa5ff';
       context.strokeRect(...pixels(layout.cells[selected].rect, width, height));
     }
   }, [layout, images, paint, editing, selected]);

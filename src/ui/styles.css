@@ -1,10 +1,9 @@
-/* The Blue hour look. Tokens first; see design/ for the sample page. */
+/* A neutral graphite workspace, so that only the photos bring colour. */
 
-@font-face { font-family: 'Newsreader'; src: url('./fonts/newsreader.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: 'Instrument'; src: url('./fonts/instrument-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
-  /* Spacing, on an 8pt grid */
+  /* Spacing, on an 8pt grid (4 for hairline gaps) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
@@ -14,93 +13,74 @@
   --space-7: 64px;
 
   /* Type, 1.25 scale from 16px */
-  --text-caption: 0.8rem;  /* 12.8 */
-  --text-body: 1rem;       /* 16 */
-  --text-lead: 1.25rem;    /* 20 */
-  --text-title: 1.5625rem; /* 25 */
-  --text-heading: 1.9375rem; /* 31 */
-  --text-display: 2.4375rem; /* 39 */
+  --text-caption: 0.8rem;     /* 12.8 */
+  --text-body: 1rem;          /* 16 */
+  --text-lead: 1.25rem;       /* 20 */
+  --text-title: 1.5625rem;    /* 25 */
+  --text-heading: 1.9375rem;  /* 31 */
+  --text-display: 2.4375rem;  /* 39 */
 
-  --control-height: 48px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --neutral-0: #0e0f11;
+  --neutral-1: #16181b;
+  --neutral-2: #212429;
+  --neutral-3: #5f6672;
+  --neutral-4: #a0a6b0;
+  --neutral-5: #f3f4f6;
+  --line: rgb(255 255 255 / 0.09);
+
+  --accent: #2f6bea;
+  --accent-pressed: #2459cc;
+  --accent-light: #7aa5ff;
+  --error: #f2707a;
+
+  --control: 40px;
+  --radius-control: 8px;
+  --radius-panel: 16px;
 }
-
-/* B. Blue hour: the sea just after sunset. Cool, airy, soft and round. */
-:root {
-  --neutral-0: #0c121c;
-  --neutral-1: #131c29;
-  --neutral-2: #1e293a;
-  --neutral-3: #5b6d89;
-  --neutral-4: #9aa8bc;
-  --neutral-5: #eaf0f8;
-
-  --accent: #abc0ff;
-  --accent-hover: #c3d2ff;
-  --on-accent: #0d1740;
-  --success: #7fd3b5;
-  --warning: #f1c67d;
-  --error: #ff93a2;
-
-  --font-display: 'Newsreader', Georgia, serif;
-  --font-body: 'Instrument', system-ui, sans-serif;
-  --display-weight: 340;
-  --display-tracking: -0.01em;
-
-  --radius-small: 10px;
-  --radius-control: 999px;
-  --radius-panel: 28px;
-
-  --glass-base-blur: 16px;
-  --glass-base-fill: rgb(150 178 230 / 0.06);
-  --glass-base-border: rgb(200 218 255 / 0.1);
-  --glass-base-shadow: none;
-
-  --glass-raised-blur: 28px;
-  --glass-raised-fill: rgb(150 178 230 / 0.11);
-  --glass-raised-border: rgb(200 218 255 / 0.18);
-  --glass-raised-shadow: 0 16px 48px rgb(3 8 20 / 0.45);
-
-  --glass-overlay-blur: 48px;
-  --glass-overlay-fill: rgb(30 42 62 / 0.76);
-  --glass-overlay-border: rgb(200 218 255 / 0.28);
-  --glass-overlay-shadow: 0 40px 80px rgb(2 5 14 / 0.6);
-
-  --glow-1: rgb(46 150 160 / 0.3);
-  --glow-2: rgb(88 92 210 / 0.34);
-  --glow-3: rgb(190 110 170 / 0.18);
+@media (pointer: coarse) {
+  :root { --control: 48px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--neutral-0); color-scheme: dark; }
-body { margin: 0; color: var(--neutral-5); font: var(--text-body) / 1.5 var(--font-body); }
-h1 { margin: 0; font: var(--display-weight) var(--text-display) / 1.1 var(--font-display); letter-spacing: var(--display-tracking); }
+body { margin: 0; color: var(--neutral-5); font: var(--text-body) / 1.5 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1 { margin: 0; font-size: var(--text-display); font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
 p { margin: 0; }
-a { color: var(--accent); }
+a { color: var(--accent-light); }
 small { font-size: var(--text-caption); color: var(--neutral-4); }
 
-/* Ambient light */
+/* Ambient light: three soft glows that drift behind everything. */
 .ambient { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
 .ambient i { position: absolute; width: 90vmax; aspect-ratio: 1; border-radius: 50%; animation: drift 70s ease-in-out infinite alternate; }
-.ambient i:nth-child(1) { top: -45vmax; left: -30vmax; background: radial-gradient(closest-side, var(--glow-1), transparent); }
-.ambient i:nth-child(2) { top: 10vmax; right: -45vmax; background: radial-gradient(closest-side, var(--glow-2), transparent); animation-duration: 90s; animation-delay: -30s; }
-.ambient i:nth-child(3) { bottom: -50vmax; left: 5vmax; background: radial-gradient(closest-side, var(--glow-3), transparent); animation-duration: 110s; animation-delay: -60s; }
-@keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.12); } }
+.ambient i:nth-child(1) { top: -55vmax; left: -10vmax; background: radial-gradient(closest-side, rgb(47 107 234 / 0.32), transparent); }
+.ambient i:nth-child(2) { top: 5vmax; right: -55vmax; background: radial-gradient(closest-side, rgb(32 160 190 / 0.18), transparent); animation-duration: 90s; animation-delay: -30s; }
+.ambient i:nth-child(3) { bottom: -60vmax; left: -20vmax; background: radial-gradient(closest-side, rgb(100 90 220 / 0.14), transparent); animation-duration: 110s; animation-delay: -60s; }
+@keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.1); } }
 
-main { max-width: 1080px; margin: 0 auto; padding: var(--space-6) var(--space-3) var(--space-5); }
+main { max-width: 1216px; margin: 0 auto; padding: 0 var(--space-4) var(--space-5); }
 
-/* The opening text and actions sit in the middle; with no photos yet, lower on the screen. */
-.intro { display: grid; justify-items: center; gap: var(--space-4); text-align: center; }
-.intro p { max-width: 36ch; font-size: var(--text-lead); color: var(--neutral-4); }
-main.empty .intro { padding-top: var(--space-7); }
+/* Before any photos: one headline, one action. */
+.intro { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+.intro p { color: var(--neutral-4); font-size: var(--text-lead); }
+main.empty { max-width: 640px; padding-top: 16vh; }
+main.empty .intro .picker { margin-top: var(--space-3); min-height: 48px; padding: 0 var(--space-5); }
+main.empty .controls { margin-top: var(--space-6); }
 
-.controls, figure, main > details, [role='alert'] {
-  border: 1px solid var(--glass-base-border);
+/* Surfaces */
+.controls, figure, main > details {
+  border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: var(--glass-base-fill);
-  -webkit-backdrop-filter: blur(var(--glass-base-blur));
-  backdrop-filter: blur(var(--glass-base-blur));
+  background: rgb(22 24 27 / 0.72);
 }
-.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-5); margin-top: var(--space-5); padding: var(--space-4); }
+.controls { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+
+/* With photos: a top bar, settings down the side, collages in the workspace. */
+main:not(.empty) { display: grid; grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--space-4); }
+main:not(.empty) > * { grid-column: 2; }
+main:not(.empty) > .intro { grid-column: 1 / -1; flex-direction: row; min-height: 72px; margin-bottom: var(--space-4); border-bottom: 1px solid var(--line); text-align: left; }
+main:not(.empty) .intro h1 { font-size: var(--text-lead); letter-spacing: -0.01em; }
+main:not(.empty) .intro p { margin-right: auto; font-size: var(--text-caption); }
+main:not(.empty) > .controls { grid-column: 1; grid-row: 2 / -1; align-self: start; position: sticky; top: var(--space-3); max-height: calc(100vh - 32px); overflow-y: auto; }
 
 /* Buttons */
 button, .picker {
@@ -108,75 +88,95 @@ button, .picker {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0 var(--space-4);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: var(--accent);
-  color: var(--on-accent);
-  font: 600 var(--text-body) var(--font-body);
+  color: #fff;
+  font: 600 var(--text-body) 'Inter', system-ui, sans-serif;
   cursor: pointer;
-  transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+  transition: background 0.15s, border-color 0.15s;
 }
-button:hover, .picker:hover { background: var(--accent-hover); }
-button.secondary, .picker.secondary { background: var(--glass-raised-fill); border-color: var(--glass-raised-border); color: var(--neutral-5); }
-button.secondary:hover, .picker.secondary:hover { border-color: var(--neutral-4); }
-button:focus-visible, .picker:focus-within, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-button:disabled, .picker:has(input:disabled) { background: var(--neutral-2); border-color: transparent; color: var(--neutral-4); opacity: 0.6; cursor: default; }
+button:hover, .picker:hover { background: var(--accent-pressed); }
+button.secondary, .picker.secondary { background: var(--neutral-2); border-color: var(--line); color: var(--neutral-5); }
+button.secondary:hover, .picker.secondary:hover { border-color: var(--neutral-3); }
+button:focus-visible, .picker:focus-within, summary:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+button:disabled, .picker:has(input:disabled) { background: var(--neutral-2); color: var(--neutral-4); opacity: 0.6; cursor: default; }
 /* The real file input is hidden but stays reachable by keyboard. */
 .picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-/* Radio buttons shown as a row of pills. */
-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
-legend { width: 100%; padding: 0; margin-bottom: var(--space-2); text-align: center; font-size: var(--text-caption); color: var(--neutral-4); }
-fieldset label { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--glass-base-border); border-radius: var(--radius-control); cursor: pointer; }
-fieldset label:hover { border-color: var(--neutral-4); }
+/* Radio buttons as a set of toggles. */
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Floating a legend lets it lay out like any other child. */
+legend { float: left; width: 100%; padding: 0; font-size: var(--text-caption); font-weight: 600; color: var(--neutral-4); }
+fieldset label { position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: var(--control); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-control); background: var(--neutral-2); font-size: var(--text-caption); font-weight: 500; white-space: nowrap; cursor: pointer; }
+fieldset label:hover { border-color: var(--neutral-3); }
 fieldset input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-fieldset label:has(input:checked) { background: var(--neutral-5); border-color: transparent; color: var(--neutral-0); font-weight: 600; }
-fieldset label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+fieldset label:has(input:checked) { border-color: var(--accent); background: rgb(47 107 234 / 0.22); font-weight: 600; }
+fieldset label:has(input:focus-visible) { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 fieldset:disabled { opacity: 0.45; }
 fieldset:disabled label { cursor: default; }
 
 /* Loading and error */
-[role='status'] { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-4); color: var(--neutral-4); }
-[role='alert'] { margin-top: var(--space-4); padding: var(--space-3); border-color: var(--error); color: var(--error); text-align: center; }
+[role='status'] { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-block: var(--space-3); color: var(--neutral-4); }
+[role='alert'] { margin-block: 0 var(--space-3); padding: var(--space-3); border: 1px solid var(--error); border-radius: var(--radius-control); color: var(--error); }
+main.empty [role='alert'] { margin-top: var(--space-3); text-align: center; }
 .spinner { width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
-.skeleton { display: block; aspect-ratio: 1; border-radius: var(--radius-small); background: linear-gradient(100deg, var(--neutral-2) 30%, var(--neutral-3) 50%, var(--neutral-2) 70%) 0 0 / 250% 100%; animation: shimmer 2.2s linear infinite; }
+.skeleton { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-control); background: linear-gradient(100deg, var(--neutral-1) 30%, var(--neutral-2) 50%, var(--neutral-1) 70%) 0 0 / 250% 100%; animation: shimmer 2.2s linear infinite; }
 @keyframes shimmer { to { background-position: -250% 0; } }
 
-/* Collage and photo cards */
-.photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--space-3); align-items: start; margin-top: var(--space-5); }
-figure { margin: 0; padding: var(--space-3); }
-canvas { display: block; max-width: 100%; height: auto; border-radius: var(--radius-small); }
-canvas.collage { width: 100%; box-shadow: var(--glass-raised-shadow); }
-/* The collage is the user's own picture, so its corners are left as they will download. */
-canvas.collage { border-radius: 0; }
+/* Collages: the top pick is large, the other two share the row below. */
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+figure { margin: 0; padding: var(--space-3); min-width: 0; }
+canvas { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+/* A collage keeps the square corners it will download with. */
+canvas.collage { width: auto; max-height: 560px; margin-inline: auto; border-radius: 0; box-shadow: 0 8px 32px rgb(0 0 0 / 0.4); }
 /* While editing, a finger on the collage moves the photo instead of scrolling the page. */
-canvas.collage.editing { touch-action: none; cursor: grab; outline: 2px solid var(--accent); outline-offset: 3px; }
+canvas.collage.editing { touch-action: none; cursor: grab; outline: 2px solid var(--accent-light); outline-offset: 2px; }
 figcaption { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); overflow-wrap: anywhere; }
+figcaption strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 figcaption ul { margin: 0; padding-left: var(--space-4); }
 .row { display: flex; gap: var(--space-2); }
-.row button { flex: 1; padding: 0 var(--space-2); white-space: nowrap; }
-.crops { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-3); }
-.crops canvas { max-height: 11rem; }
-.crops small { display: block; }
+.row button { flex: 1; padding: 0 var(--space-2); white-space: nowrap; font-size: var(--text-caption); }
+main > .photos > figure:first-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--space-4); padding: var(--space-4); }
+main > .photos > figure:first-child > canvas { max-width: calc(100% - 280px); max-height: 640px; margin: 0; }
+main > .photos > figure:first-child > figcaption { flex: 0 0 256px; margin: 0; }
+main > .photos > figure:first-child strong { font-size: var(--text-title); letter-spacing: -0.015em; }
 
 /* Score details and the detection panel */
-summary { padding: var(--space-2) 0; min-height: 44px; cursor: pointer; }
+summary { display: list-item; min-height: var(--control); padding: var(--space-2) 0; font-size: var(--text-caption); font-weight: 600; color: var(--neutral-4); cursor: pointer; }
 table { width: 100%; border-collapse: collapse; font-size: var(--text-caption); }
-td { padding: var(--space-2) 0; border-bottom: 1px solid var(--glass-base-border); }
-tr:hover { background: var(--glass-raised-fill); }
+td { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+tr:hover { background: var(--neutral-2); }
 td:last-child { padding-left: var(--space-3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-main > details { margin-top: var(--space-5); padding: var(--space-2) var(--space-3); }
-footer { margin-top: var(--space-6); text-align: center; font-size: var(--text-caption); }
+main > details { margin-top: var(--space-3); padding: var(--space-1) var(--space-3); }
+details .photos { grid-template-columns: repeat(auto-fit, minmax(min(256px, 100%), 1fr)); margin-bottom: var(--space-3); }
+.crops { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-3); }
+.crops canvas { max-height: 176px; }
+.crops small { display: block; }
+footer { margin-top: var(--space-5); text-align: center; font-size: var(--text-caption); }
+main.empty footer { margin-top: var(--space-7); }
 
-@media (max-width: 30rem) {
-  .intro { gap: var(--space-3); }
-  /* Tighter pills, so the choices take less room above the collages. Every option stays visible. */
-  .controls { gap: var(--space-3); padding: var(--space-3) var(--space-2); }
-  legend { margin-bottom: var(--space-1); }
-  fieldset label { padding: 0 12px; font-size: 0.875rem; }
+@media (max-width: 960px) {
+  main:not(.empty) { display: block; }
+  main:not(.empty) > .intro { min-height: 64px; margin-bottom: var(--space-3); }
+  main:not(.empty) .intro p { display: none; }
+  main:not(.empty) .intro h1 { margin-right: auto; font-size: var(--text-body); }
+  main:not(.empty) > .controls { position: static; max-height: none; margin-bottom: var(--space-3); }
+  main > .photos > figure:first-child { display: block; padding: var(--space-3); }
+  main > .photos > figure:first-child > canvas { max-width: 100%; margin-inline: auto; }
+  main > .photos > figure:first-child > figcaption { margin-top: var(--space-3); }
+}
+@media (max-width: 640px) {
+  main { padding-inline: var(--space-3); }
+  h1 { font-size: var(--text-heading); }
+  main:not(.empty) .intro .picker { flex: none; padding: 0 var(--space-2); font-size: var(--text-caption); }
+  .intro p { font-size: var(--text-body); }
+  main.empty { padding-top: var(--space-7); }
+  .photos { grid-template-columns: minmax(0, 1fr); }
+  .controls { gap: var(--space-3); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
