@@ -1,6 +1,6 @@
 import { mainHeads, type Head } from '../crop/chooseCrop';
 import type { Box, Cell, Photo, Subject } from '../types';
-import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, type Penalty } from './weights';
+import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, SCENERY, type Penalty } from './weights';
 
 // Ranking scores the same photos many thousands of times.
 const headCache = new WeakMap<Subject[], Head[]>();
@@ -56,9 +56,15 @@ function subjectCut(photos: ScoredPhoto[], cells: Cell[]): number {
   return total > 0 ? cut / total : 0;
 }
 
-/** Average share of each photo that is thrown away. */
-function cropLoss(cells: Cell[]): number {
-  return cells.reduce((sum, cell) => sum + Math.max(0, 1 - area(cell.crop)), 0) / cells.length;
+/** Nothing in it was found: a view, rather than a picture of something. */
+const isScenery = (subjects: Subject[]) => subjects.length > 0 && subjects.every((s) => s.kind === 'salient');
+
+/** Average share of each photo that is thrown away, counting scenery for more. */
+function cropLoss(photos: ScoredPhoto[], cells: Cell[]): number {
+  const lost = cells.map(
+    (cell, i) => Math.max(0, 1 - area(cell.crop)) * (isScenery(photos[i].subjects) ? SCENERY.cropLoss : 1),
+  );
+  return Math.min(1, lost.reduce((a, b) => a + b, 0) / cells.length);
 }
 
 /** Cells that show a blurred surround, charged more the more of the cell is blur. */
@@ -94,6 +100,7 @@ function smallSubject(photos: ScoredPhoto[], cells: Cell[]): number {
 
 /** How strongly a photo deserves space: by what is in it, and how many heads. */
 export function claimOnSpace(subjects: Subject[]): number {
+  if (isScenery(subjects)) return SCENERY.claim;
   const best = Math.max(0, ...subjects.map((s) => IMPORTANCE[s.kind]));
   const heads = headsOf(subjects).length;
   return 1 + best + EXTRA_HEAD.weight * Math.min(EXTRA_HEAD.limit, Math.max(0, heads - 1));
@@ -121,7 +128,7 @@ export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
   const penalties: Record<Penalty, number> = {
     faceCut: faceCut(photos, cells),
     subjectCut: subjectCut(photos, cells),
-    cropLoss: cropLoss(cells),
+    cropLoss: cropLoss(photos, cells),
     smallSubject: smallSubject(photos, cells),
     imbalance: imbalance(photos, cells),
     blurFill: blurFill(cells),

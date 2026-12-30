@@ -17,7 +17,7 @@ const BACKGROUND_HEAD = 0.06;
 /** Breathing room above the highest head, as a share of the window. */
 const HEADROOM = 0.04;
 
-export type Head = { box: Box; withHair: Box; isFace: boolean };
+export type Head = { box: Box; withHair: Box; isFace: boolean; isFocus?: boolean };
 
 /** A stretch of a subject along the axis the window slides on. */
 type Span = { start: number; end: number; weight: number };
@@ -56,7 +56,7 @@ export function chooseCrop(photoAspect: number, cellAspect: number, subjects: Su
 
   // Where we would like the window: centered on the subjects, or on the photo.
   let preferred = centroid(tiers[2]) - size / 2;
-  if (!horizontal && heads.length > 0) {
+  if (!horizontal && heads.some((head) => !head.isFocus)) {
     // Sliding up and down, start high enough to clear the top head...
     preferred = Math.min(preferred, Math.min(...heads.map((head) => head.withHair.y)));
     // ...but not so high that chins are lost.
@@ -72,7 +72,10 @@ export function chooseCrop(photoAspect: number, cellAspect: number, subjects: Su
   return horizontal ? { x: offset, y: 0, w, h } : { x: 0, y: offset, w, h };
 }
 
-/** Detected faces, plus the top of any person or pet that has no detected face. */
+/**
+ * What must not be cut: detected faces, the top of any person or pet with no detected
+ * face, and all of the standout thing in a photo that has one.
+ */
 export function mainHeads(subjects: Subject[]): Head[] {
   const faces = subjects.filter((s) => s.kind === 'face').map((s) => s.box);
   const bodySubjects = subjects.filter((s) => s.kind === 'person' || s.kind === 'pet');
@@ -83,6 +86,10 @@ export function mainHeads(subjects: Subject[]): Head[] {
     if (faces.some((face) => containsCenter(body, face))) continue;
     const top = { x: body.x, y: body.y, w: body.w, h: body.h * HEAD_SHARE[kind as 'person' | 'pet'] };
     heads.push({ box: top, withHair: top, isFace: false });
+  }
+
+  for (const { box } of subjects.filter((s) => s.kind === 'focus')) {
+    heads.push({ box, withHair: box, isFace: false, isFocus: true });
   }
 
   const area = (head: Head) => head.box.w * head.box.h;

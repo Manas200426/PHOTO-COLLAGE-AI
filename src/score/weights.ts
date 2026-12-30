@@ -6,6 +6,7 @@ export const IMPORTANCE: Record<Subject['kind'], number> = {
   person: 0.7,
   pet: 0.7,
   object: 0.4,
+  focus: 1.0,
   salient: 0.3,
 };
 
@@ -31,7 +32,7 @@ export const EXTRA_HEAD = { weight: 0.25, limit: 4 };
  * A crop that cuts more than this share of one of these is given up, and the whole
  * photo is shown instead. Bodies, legs and arms may be trimmed.
  */
-export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25 };
+export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25, focus: 0.05 };
 
 /** Part of the blur penalty charged for any blurred cell, however thin the blur. */
 export const BLUR_BASE = 0.25;
@@ -41,3 +42,9 @@ export const BLUR_BASE = 0.25;
  * weighs more and also covers a cell far bigger than its photo deserves.
  */
 export const CROWD = { imbalanceWeight: 20, allowedExcess: 2 };
+
+/**
+ * Scenery (no people, pets, objects or standout thing) has no one part to keep, so
+ * cropping it away counts for more and it asks for more space.
+ */
+export const SCENERY = { cropLoss: 2, claim: 1.6 };

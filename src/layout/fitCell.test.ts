@@ -34,6 +34,21 @@ describe('fitPhoto', () => {
   });
 });
 
+describe('a photo with one standout thing', () => {
+  const sign = [subject('focus', 0.28, 0.4, 0.46, 0.32)];
+
+  it('is cropped around it when it fits', () => {
+    const fit = fitPhoto(photo(sign), 1);
+    expect(fit.whole).toBe(false);
+    expect(fit.crop.x).toBeLessThanOrEqual(0.28);
+    expect(fit.crop.x + fit.crop.w).toBeGreaterThanOrEqual(0.74);
+  });
+
+  it('is shown whole when the cell would cut it', () => {
+    expect(fitPhoto(photo(sign), 8).whole).toBe(true);
+  });
+});
+
 describe('containRect', () => {
   it('centers the whole photo inside the cell without stretching it', () => {
     const image = containRect(cellRect, 4 / 3, 1 / 4);

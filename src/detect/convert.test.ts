@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Box, Subject } from '../types';
-import { dropAnimalFaces, kindOfLabel, mergeFaces, normalizeBox } from './convert';
+import { dropAnimalFaces, isProminent, kindOfLabel, mergeFaces, normalizeBox } from './convert';
 
 const subject = (kind: Subject['kind'], box: Box, confidence = 0.9): Subject => ({ kind, box, confidence });
 
@@ -40,5 +40,13 @@ describe('dropAnimalFaces', () => {
 
   it('keeps it when a person is there too', () => {
     expect(dropAnimalFaces([face], [subject('pet', around), subject('person', around)])).toEqual([face]);
+  });
+});
+
+describe('isProminent', () => {
+  it('passes over tiny figures in the distance', () => {
+    expect(isProminent(subject('person', { x: 0.7, y: 0.93, w: 0.04, h: 0.06 }))).toBe(false);
+    expect(isProminent(subject('person', { x: 0.3, y: 0.3, w: 0.2, h: 0.5 }))).toBe(true);
+    expect(isProminent(subject('face', { x: 0.3, y: 0.3, w: 0.05, h: 0.05 }))).toBe(true);
   });
 });

@@ -5,6 +5,9 @@ export type PixelBox = { originX: number; originY: number; width: number; height
 const PET_LABELS = new Set(['cat', 'dog', 'bird', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe']);
 const SAME_FACE_OVERLAP = 0.3;
 
+/** Below these shares of the photo, a detection is something in the background. */
+const PROMINENT_AREA = { face: 0.0015, person: 0.03, pet: 0.02, object: 0.05 };
+
 export function kindOfLabel(label: string): Subject['kind'] {
   if (label === 'person') return 'person';
   return PET_LABELS.has(label) ? 'pet' : 'object';
@@ -52,4 +55,9 @@ export function dropAnimalFaces(faces: Subject[], others: Subject[]): Subject[] 
     const onPerson = others.some((o) => o.kind === 'person' && containsCenter(o.box, face.box));
     return !onPet || onPerson;
   });
+}
+
+/** Big enough to be what the photo is about. A few tiny figures in the distance are not. */
+export function isProminent({ kind, box }: Subject): boolean {
+  return kind !== 'focus' && kind !== 'salient' && box.w * box.h >= PROMINENT_AREA[kind];
 }

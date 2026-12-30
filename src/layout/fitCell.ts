@@ -11,7 +11,7 @@ function cutsSomethingImportant(subjects: Subject[], crop: Box): boolean {
   const headCut = mainHeads(subjects).some((head) =>
     head.isFace
       ? cutShare(head.box, crop) > MAX_CUT.face || cutShare(head.withHair, crop) > MAX_CUT.hair
-      : cutShare(head.box, crop) > MAX_CUT.head,
+      : cutShare(head.box, crop) > (head.isFocus ? MAX_CUT.focus : MAX_CUT.head),
   );
   return headCut || subjects.some((s) => s.kind === 'pet' && cutShare(s.box, crop) > MAX_CUT.pet);
 }

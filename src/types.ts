@@ -3,7 +3,8 @@ export type Box = { x: number; y: number; w: number; h: number };
 
 export type Subject = {
   box: Box;
-  kind: 'face' | 'person' | 'pet' | 'object' | 'salient';
+  /** 'focus' is the thing that stands out in a photo without a clear person, pet or object. */
+  kind: 'face' | 'person' | 'pet' | 'object' | 'focus' | 'salient';
   confidence: number;
   /** What the object model called it, such as "dog" or "clock". */
   label?: string;

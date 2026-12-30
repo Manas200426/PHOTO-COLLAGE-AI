@@ -9,12 +9,14 @@ const COLORS: Record<Subject['kind'], string> = {
   person: '#007aff',
   pet: '#ff9500',
   object: '#34c759',
+  focus: '#00a3a3',
   salient: '#af52de',
 };
 
 /** For example "face 92%" or "pet (dog) 76%". */
 function describe({ kind, label, confidence }: Subject): string {
-  if (kind === 'salient') return 'salient area (fallback)';
+  if (kind === 'focus') return 'main subject (stands out)';
+  if (kind === 'salient') return 'scenery, busiest area';
   const name = label && label !== kind ? `${kind} (${label})` : kind;
   return `${name} ${Math.round(confidence * 100)}%`;
 }

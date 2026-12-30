@@ -1,7 +1,7 @@
 import type { Subject } from '../types';
-import { dropAnimalFaces, kindOfLabel, mergeFaces, normalizeBox } from './convert';
+import { dropAnimalFaces, isProminent, kindOfLabel, mergeFaces, normalizeBox } from './convert';
 import { getDetectors } from './detectors';
-import { findSalientArea } from './salient';
+import { findMainThing } from './mainThing';
 
 /** Finds what matters in a photo. Pass the downscaled copy. */
 export async function detectSubjects(bitmap: ImageBitmap): Promise<Subject[]> {
@@ -27,5 +27,6 @@ export async function detectSubjects(bitmap: ImageBitmap): Promise<Subject[]> {
   );
 
   const subjects = [...dropAnimalFaces(mergeFaces(faces), objects), ...objects];
-  return subjects.length > 0 ? subjects : [await findSalientArea(bitmap)];
+  // Anything tiny is dropped here, or it would steer the crop away from the real subject.
+  return subjects.some(isProminent) ? subjects : [await findMainThing(bitmap)];
 }

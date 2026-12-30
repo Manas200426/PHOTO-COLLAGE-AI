@@ -9,7 +9,7 @@ const PREVIEW_WIDTH = 900;
 const TAP_SLOP = 6;
 
 const LABELS: Record<string, string> = {
-  faceCut: 'Faces or hair cut',
+  faceCut: 'Faces or main subject cut',
   subjectCut: 'People, pets or objects cut',
   cropLoss: 'Photo area cropped away',
   smallSubject: 'Subjects too small',
