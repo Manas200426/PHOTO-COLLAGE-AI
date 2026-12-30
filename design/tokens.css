@@ -1,0 +1,118 @@
+/* Design tokens. Shared scales first, then the two directions. */
+
+@font-face { font-family: 'Bricolage'; src: url('./fonts/bricolage-grotesque.woff2') format('woff2'); font-weight: 200 800; }
+@font-face { font-family: 'Figtree'; src: url('./fonts/figtree.woff2') format('woff2'); font-weight: 300 900; }
+@font-face { font-family: 'Newsreader'; src: url('./fonts/newsreader.woff2') format('woff2'); font-weight: 200 800; }
+@font-face { font-family: 'Instrument'; src: url('./fonts/instrument-sans.woff2') format('woff2'); font-weight: 400 700; }
+
+:root {
+  /* Spacing, on an 8pt grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+
+  /* Type, 1.25 scale from 16px */
+  --text-caption: 0.8rem;  /* 12.8 */
+  --text-body: 1rem;       /* 16 */
+  --text-lead: 1.25rem;    /* 20 */
+  --text-title: 1.5625rem; /* 25 */
+  --text-heading: 1.9375rem; /* 31 */
+  --text-display: 2.4375rem; /* 39 */
+
+  --control-height: 48px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* A. Safelight: a darkroom. Warm, close, small radii, like prints on a bench. */
+:root[data-direction='safelight'] {
+  --neutral-0: #15110f;
+  --neutral-1: #1f1a17;
+  --neutral-2: #2d2521;
+  --neutral-3: #76665b;
+  --neutral-4: #ab9e93;
+  --neutral-5: #f4ece4;
+
+  --accent: #f0a457;
+  --accent-hover: #f8b670;
+  --on-accent: #241505;
+  --success: #93c79c;
+  --warning: #e8d06c;
+  --error: #f58c80;
+
+  --font-display: 'Bricolage', system-ui, sans-serif;
+  --font-body: 'Figtree', system-ui, sans-serif;
+  --display-weight: 640;
+  --display-tracking: -0.02em;
+
+  --radius-small: 4px;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+
+  --glass-base-blur: 12px;
+  --glass-base-fill: rgb(62 48 40 / 0.34);
+  --glass-base-border: rgb(255 226 200 / 0.1);
+  --glass-base-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+
+  --glass-raised-blur: 20px;
+  --glass-raised-fill: rgb(74 58 48 / 0.48);
+  --glass-raised-border: rgb(255 226 200 / 0.16);
+  --glass-raised-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+
+  --glass-overlay-blur: 36px;
+  --glass-overlay-fill: rgb(48 38 33 / 0.78);
+  --glass-overlay-border: rgb(255 226 200 / 0.24);
+  --glass-overlay-shadow: 0 32px 64px rgb(0 0 0 / 0.55);
+
+  --glow-1: rgb(214 122 44 / 0.34);
+  --glow-2: rgb(170 52 60 / 0.3);
+  --glow-3: rgb(150 92 40 / 0.22);
+}
+
+/* B. Blue hour: the sea just after sunset. Cool, airy, soft and round. */
+:root[data-direction='bluehour'] {
+  --neutral-0: #0c121c;
+  --neutral-1: #131c29;
+  --neutral-2: #1e293a;
+  --neutral-3: #5b6d89;
+  --neutral-4: #9aa8bc;
+  --neutral-5: #eaf0f8;
+
+  --accent: #abc0ff;
+  --accent-hover: #c3d2ff;
+  --on-accent: #0d1740;
+  --success: #7fd3b5;
+  --warning: #f1c67d;
+  --error: #ff93a2;
+
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-body: 'Instrument', system-ui, sans-serif;
+  --display-weight: 340;
+  --display-tracking: -0.01em;
+
+  --radius-small: 10px;
+  --radius-control: 999px;
+  --radius-panel: 28px;
+
+  --glass-base-blur: 16px;
+  --glass-base-fill: rgb(150 178 230 / 0.06);
+  --glass-base-border: rgb(200 218 255 / 0.1);
+  --glass-base-shadow: none;
+
+  --glass-raised-blur: 28px;
+  --glass-raised-fill: rgb(150 178 230 / 0.11);
+  --glass-raised-border: rgb(200 218 255 / 0.18);
+  --glass-raised-shadow: 0 16px 48px rgb(3 8 20 / 0.45);
+
+  --glass-overlay-blur: 48px;
+  --glass-overlay-fill: rgb(30 42 62 / 0.76);
+  --glass-overlay-border: rgb(200 218 255 / 0.28);
+  --glass-overlay-shadow: 0 40px 80px rgb(2 5 14 / 0.6);
+
+  --glow-1: rgb(46 150 160 / 0.3);
+  --glow-2: rgb(88 92 210 / 0.34);
+  --glow-3: rgb(190 110 170 / 0.18);
+}
