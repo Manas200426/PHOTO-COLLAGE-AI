@@ -1,15 +1,18 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { panPhoto, swapPhotos } from '../edit/edit';
 import { aspectOf, CANVASES, type CanvasShape } from '../layout/canvas';
-import { applySpacing, SPACING, type Spacing } from '../layout/spacing';
+import { applyFrame } from '../layout/border';
 import { loadPhotos, releasePhoto, MAX_PHOTOS, MIN_PHOTOS, type LoadedPhoto } from '../load/loadPhotos';
 import type { Layout } from '../types';
+import { borderFor, DEFAULT_BORDER } from '../style/borders';
+import { paletteFrom } from '../style/palette';
 import { analyze, rearrange } from '../worker/analyze';
+import { BorderPicker } from './BorderPicker';
 import { Choice } from './Choice';
 import { CollageCard } from './CollageCard';
 import { PhotoCard } from './PhotoCard';
+import { samplePixels } from './samplePixels';
 
-const SPACING_LABELS: Record<Spacing, string> = { none: 'None', thin: 'Thin', wide: 'Wide' };
 const SHAPE_LABELS = Object.fromEntries(
   Object.entries(CANVASES).map(([key, { label }]) => [key, label]),
 ) as Record<CanvasShape, string>;
@@ -20,14 +23,13 @@ export function App() {
   /** What is being worked on, or empty when idle. */
   const [status, setStatus] = useState('');
   const [shape, setShape] = useState<CanvasShape>('square');
-  const [spacing, setSpacing] = useState<Spacing>('none');
+  const [border, setBorder] = useState(DEFAULT_BORDER);
   /** The collages as the app arranged them, and as they are after any edits. */
   const [ranked, setRanked] = useState<Layout[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
-  const spaced = useMemo(
-    () => layouts.map((layout) => applySpacing(layout, photos, SPACING[spacing])),
-    [layouts, photos, spacing],
-  );
+  const palette = useMemo(() => paletteFrom(photos.map((p) => samplePixels(p.detectionBitmap))), [photos]);
+  const { frame, paint } = useMemo(() => borderFor(border, palette), [border, palette]);
+  const framed = useMemo(() => layouts.map((layout) => applyFrame(layout, photos, frame)), [layouts, photos, frame]);
   const images = useMemo(() => new Map(photos.map((p) => [p.id, p.detectionBitmap])), [photos]);
   const originals = useMemo(() => new Map(photos.map((p) => [p.id, p.bitmap])), [photos]);
 
@@ -90,9 +92,7 @@ export function App() {
         <input type="file" accept="image/*,.heic,.heif" multiple disabled={status !== ''} onChange={handlePick} />
       </label>
       <Choice name="Size" options={SHAPE_LABELS} value={shape} onChange={handleShape} disabled={status !== ''} />
-      {layouts.length > 0 && (
-        <Choice name="Spacing" options={SPACING_LABELS} value={spacing} onChange={setSpacing} />
-      )}
+      {layouts.length > 0 && <BorderPicker value={border} onChange={setBorder} />}
       {status && (
         <p role="status">
           <span className="spinner" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function App() {
       )}
       {error && <p role="alert">{error}</p>}
       <div className="photos">
-        {spaced.map((layout, i) => (
+        {framed.map((layout, i) => (
           <CollageCard
             // A new arrangement starts with editing switched off.
             key={`${shape}:${layout.id}`}
@@ -109,6 +109,7 @@ export function App() {
             rank={i + 1}
             images={images}
             originals={originals}
+            paint={paint}
             onSwap={(a, b) => change(i, (l) => swapPhotos(l, a, b, photos))}
             onPan={(cell, dx, dy) => change(i, (l) => panPhoto(l, cell, dx, dy))}
             onReset={() => change(i, () => ranked[i])}

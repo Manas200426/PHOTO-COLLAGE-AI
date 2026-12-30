@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rankLayouts } from '../layout/rankLayouts';
-import { applySpacing } from '../layout/spacing';
+import { applyFrame } from '../layout/border';
 import type { Layout } from '../types';
 import { cellAt, panPhoto, swapPhotos } from './edit';
 
@@ -31,7 +31,7 @@ describe('panPhoto', () => {
 
   it('keeps the chosen spot when spacing is added', () => {
     const moved = panPhoto(layout, 0, 5, 0);
-    const after = applySpacing(moved, photos, 0.025).cells[0].crop;
+    const after = applyFrame(moved, photos, { gap: 0.025, side: 0 }).cells[0].crop;
     const before = moved.cells[0].crop;
     expect(after.x).toBeLessThan(0.02);
     expect(after.x + after.w / 2).toBeCloseTo(before.x + before.w / 2, 1);

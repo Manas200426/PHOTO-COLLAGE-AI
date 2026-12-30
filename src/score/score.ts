@@ -72,7 +72,8 @@ function blurFill(cells: Cell[]): number {
   const blurred = cells.map(({ rect, image }) =>
     image ? BLUR_BASE + (1 - BLUR_BASE) * (1 - area(image) / area(rect)) : 0,
   );
-  return blurred.reduce((a, b) => a + b, 0) / cells.length;
+  // Not averaged over more than three cells: one blurred band is just as visible among nine.
+  return Math.min(1, blurred.reduce((a, b) => a + b, 0) / Math.min(3, cells.length));
 }
 
 /** For each photo, how far its main subject falls short of being easy to see. Worst one counts. */

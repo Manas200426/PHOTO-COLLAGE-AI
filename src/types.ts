@@ -27,6 +27,8 @@ export type Cell = {
    * this part of `rect`, over a blurred copy of itself.
    */
   image?: Box;
+  /** The white print around the photo, for the Polaroid border. */
+  print?: Box;
   /** Set when the user dragged the photo, so that its position is kept. */
   moved?: boolean;
 };

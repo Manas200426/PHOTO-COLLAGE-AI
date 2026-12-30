@@ -35,7 +35,7 @@ export const EXTRA_HEAD = { weight: 0.25, limit: 4 };
 export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25, focus: 0.05 };
 
 /** Part of the blur penalty charged for any blurred cell, however thin the blur. */
-export const BLUR_BASE = 0.25;
+export const BLUR_BASE = 0.5;
 
 /**
  * With more than three photos, uneven sizes are what spoils a collage, so imbalance

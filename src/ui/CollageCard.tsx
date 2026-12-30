@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { cellAt } from '../edit/edit';
-import { drawCollage, pixels } from '../render/drawCollage';
+import { drawCollage, pixels, type Paint } from '../render/drawCollage';
 import { downloadBlob, exportCollage, exportSize, FORMATS, type ImageFormat } from '../render/exportCollage';
 import type { Layout } from '../types';
 
@@ -24,6 +24,8 @@ type Props = {
   images: Map<string, ImageBitmap>;
   /** Full-size photos, for the download. */
   originals: Map<string, ImageBitmap>;
+  /** The border's colors and corners. */
+  paint: Paint;
   onSwap: (a: number, b: number) => void;
   onPan: (cell: number, dx: number, dy: number) => void;
   onReset: () => void;
@@ -31,7 +33,7 @@ type Props = {
 
 type Drag = { cell: number; startX: number; startY: number; x: number; y: number; dragging: boolean };
 
-export function CollageCard({ layout, rank, images, originals, onSwap, onPan, onReset }: Props) {
+export function CollageCard({ layout, rank, images, originals, paint, onSwap, onPan, onReset }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [editing, setEditing] = useState(false);
@@ -44,7 +46,7 @@ export function CollageCard({ layout, rank, images, originals, onSwap, onPan, on
     setSaving(true);
     setError('');
     try {
-      downloadBlob(await exportCollage(layout, originals, format), `collage-${rank}.${FORMATS[format].extension}`);
+      downloadBlob(await exportCollage(layout, originals, format, paint), `collage-${rank}.${FORMATS[format].extension}`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -59,7 +61,7 @@ export function CollageCard({ layout, rank, images, originals, onSwap, onPan, on
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d')!;
-    drawCollage(context, layout, images, width, height);
+    drawCollage(context, layout, images, width, height, paint);
 
     // The outline is drawn on the preview only, never in the download.
     if (editing && selected >= 0) {
@@ -67,7 +69,7 @@ export function CollageCard({ layout, rank, images, originals, onSwap, onPan, on
       context.strokeStyle = '#0b5fff';
       context.strokeRect(...pixels(layout.cells[selected].rect, width, height));
     }
-  }, [layout, images, editing, selected]);
+  }, [layout, images, paint, editing, selected]);
 
   function handleDown(event: PointerEvent<HTMLCanvasElement>) {
     if (!editing) return;

@@ -19,7 +19,7 @@ When a photo cannot fit its frame without losing someone, the whole photo is sho
 What you can do:
 - Square, 4:5 post and 9:16 story sizes
 - Swap two photos, or drag one inside its frame
-- White spacing: none, thin or wide
+- Borders: clean colours, colours matched to your photos, or Polaroid prints
 - Save as PNG or JPEG
 
 Private by design: your photos are processed on your phone and are never uploaded. No account and no ads. Works offline after the first launch.

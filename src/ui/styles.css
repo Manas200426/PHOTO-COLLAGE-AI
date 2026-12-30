@@ -124,7 +124,7 @@ button:disabled,
 fieldset {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  gap: 0 1.25rem;
   margin: 1rem 0 0;
   padding: 0;
   border: 0;
