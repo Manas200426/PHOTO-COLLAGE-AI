@@ -16,12 +16,14 @@ export function BorderPicker({ value, onChange }: Props) {
             value={value.thickness}
             onChange={(thickness) => onChange({ ...value, thickness })}
           />
-          <Choice
-            name="Colour"
-            options={COLORS[style] as Record<string, string>}
-            value={value.colors[style]}
-            onChange={(color) => onChange({ ...value, colors: { ...value.colors, [style]: color } })}
-          />
+          {style !== 'film' && (
+            <Choice
+              name="Colour"
+              options={COLORS[style] as Record<string, string>}
+              value={value.colors[style]}
+              onChange={(color) => onChange({ ...value, colors: { ...value.colors, [style]: color } })}
+            />
+          )}
         </>
       )}
       {(style === 'clean' || style === 'match') && (

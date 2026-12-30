@@ -16,6 +16,8 @@ export type Photo = {
   height: number;
   bitmap: ImageBitmap;
   subjects: Subject[];
+  /** A tiny thumbnail's color values, used to tell whether two photos look alike. */
+  look?: number[];
 };
 
 export type Cell = {

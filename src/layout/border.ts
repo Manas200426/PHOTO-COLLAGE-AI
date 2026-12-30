@@ -9,6 +9,10 @@ export type Frame = {
   gap: number;
   /** Width of the print around each photo, for Polaroid. Zero for no print. */
   side: number;
+  /** A print's bottom edge, as a multiple of `side`. Polaroid's by default. */
+  bottom?: number;
+  /** Extra strip left on two opposite edges, as a share of the canvas's shorter side. */
+  band?: number;
 };
 
 export const NO_FRAME: Frame = { gap: 0, side: 0 };
@@ -30,20 +34,30 @@ const inset = ({ x, y, w, h }: Box, gapX: number, gapY: number): Box => ({
  * The same layout with gaps and prints. Cells change shape a little, so each crop is
  * chosen again to avoid stretching. The score stays that of the plain layout.
  */
-export function applyFrame(layout: Layout, photos: LayoutPhoto[], { gap, side }: Frame): Layout {
+export function applyFrame(layout: Layout, photos: LayoutPhoto[], frame: Frame): Layout {
+  const { gap, side, bottom = BOTTOM, band = 0 } = frame;
   if (gap === 0 && side === 0) return layout;
   const { aspect } = layout;
+  // The strips run along the longer side: top and bottom unless the canvas is tall.
+  const bandX = aspect < 1 ? band : 0;
+  const bandY = aspect < 1 ? 0 : band;
+  const between = ({ x, y, w, h }: Box): Box => ({
+    x: bandX + x * (1 - 2 * bandX),
+    y: bandY + y * (1 - 2 * bandY),
+    w: w * (1 - 2 * bandX),
+    h: h * (1 - 2 * bandY),
+  });
 
   const cells = layout.cells.map((cell) => {
     const photo = photos.find((p) => p.id === cell.photoId)!;
     // The same number of pixels in both directions.
-    const outer = inset(cell.rect, gap, gap * aspect);
+    const outer = inset(between(cell.rect), gap, gap * aspect);
     const edge = Math.min(side, outer.w * MAX_SIDE_SHARE, (outer.h / aspect) * MAX_SIDE_SHARE);
     let rect = {
       x: outer.x + edge,
       y: outer.y + edge * aspect,
       w: outer.w - 2 * edge,
-      h: outer.h - (1 + BOTTOM) * edge * aspect,
+      h: outer.h - (1 + bottom) * edge * aspect,
     };
     const print = edge > 0 ? outer : undefined;
     let shape = (rect.w / rect.h) * aspect;
@@ -54,7 +68,8 @@ export function applyFrame(layout: Layout, photos: LayoutPhoto[], { gap, side }:
     // border on two sides.
     if (fit.whole && !cell.image && !cell.moved) {
       let unsafe = shape;
-      let safe = (cell.rect.w / cell.rect.h) * aspect;
+      const plain = between(cell.rect);
+      let safe = (plain.w / plain.h) * aspect;
       for (let step = 0; step < 8; step++) {
         const middle = (safe + unsafe) / 2;
         if (fitPhoto(photo, middle).whole) unsafe = middle;

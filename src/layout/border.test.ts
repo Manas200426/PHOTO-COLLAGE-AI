@@ -44,6 +44,18 @@ describe('applyFrame', () => {
     notStretched(result, tall.aspect);
   });
 
+  it('leaves strips on the longer edges for sprocket holes', () => {
+    for (const aspect of [1, 9 / 16]) {
+      const result = applyFrame({ ...layout, aspect }, photos, { gap: 0.01, side: 0, band: 0.06 });
+      for (const { rect } of result.cells) {
+        // 0.06 of the shorter side, which is the width here.
+        if (aspect < 1) expect(Math.min(rect.x, 1 - rect.x - rect.w)).toBeGreaterThanOrEqual(0.06);
+        else expect(Math.min(rect.y, 1 - rect.y - rect.h)).toBeGreaterThanOrEqual(0.06);
+      }
+      notStretched(result, aspect);
+    }
+  });
+
   it('recrops to the new cell shape, so nothing is stretched', () => {
     notStretched(applyFrame(layout, photos, { gap: 0.025, side: 0 }), 1);
   });

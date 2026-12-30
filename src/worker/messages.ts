@@ -17,5 +17,5 @@ export type WorkerRequest = AnalyzeRequest | RankRequest;
 
 export type WorkerMessage =
   | { type: 'progress'; message: string }
-  | { type: 'done'; subjects: Subject[][]; layouts: Layout[] }
+  | { type: 'done'; subjects: Subject[][]; looks?: number[][]; layouts: Layout[] }
   | { type: 'error'; message: string };

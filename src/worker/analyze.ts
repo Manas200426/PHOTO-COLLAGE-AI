@@ -5,7 +5,7 @@ import type { WorkerMessage, WorkerRequest } from './messages';
 /** Kept between runs, so the models load only once. */
 let worker: Worker | undefined;
 
-type Result = { subjects: Subject[][]; layouts: Layout[] };
+type Result = { subjects: Subject[][]; looks?: number[][]; layouts: Layout[] };
 
 /** Runs one job off the main thread, so the page stays responsive. One job at a time. */
 function run(request: WorkerRequest, onProgress: (message: string) => void): Promise<Result> {
@@ -39,6 +39,6 @@ export function analyze(photos: LoadedPhoto[], aspect: number, onProgress: (mess
 
 /** Ranks layouts again without looking at the photos again. */
 export function rearrange(photos: LoadedPhoto[], aspect: number, onProgress: (message: string) => void) {
-  const analyzed = photos.map((p) => ({ ...sizeOnly(p), subjects: p.subjects }));
+  const analyzed = photos.map((p) => ({ ...sizeOnly(p), subjects: p.subjects, look: p.look }));
   return run({ type: 'rank', photos: analyzed, aspect }, onProgress);
 }

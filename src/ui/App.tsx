@@ -50,7 +50,10 @@ export function App() {
     try {
       next = await loadPhotos(files);
       const result = await analyze(next, aspectOf(shape), setStatus);
-      next.forEach((photo, i) => (photo.subjects = result.subjects[i]));
+      next.forEach((photo, i) => {
+        photo.subjects = result.subjects[i];
+        photo.look = result.looks?.[i];
+      });
       photos.forEach(releasePhoto);
       setPhotos(next);
       show(result.layouts);

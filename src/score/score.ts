@@ -1,6 +1,6 @@
 import { mainHeads, type Head } from '../crop/chooseCrop';
 import type { Box, Cell, Photo, Subject } from '../types';
-import { BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, PENALTY_WEIGHTS, SCENERY, SQUEEZE, type Penalty } from './weights';
+import { ALIKE, BLUR_BASE, CROWD, EXTRA_HEAD, IMPORTANCE, MIN_VISIBLE, NARROW, PENALTY_WEIGHTS, SCENERY, SQUEEZE, type Penalty } from './weights';
 
 // Ranking scores the same photos many thousands of times.
 const headCache = new WeakMap<Subject[], Head[]>();
@@ -10,7 +10,7 @@ function headsOf(subjects: Subject[]): Head[] {
   return heads;
 }
 
-export type ScoredPhoto = Pick<Photo, 'id' | 'subjects'>;
+export type ScoredPhoto = Pick<Photo, 'id' | 'subjects' | 'look'>;
 
 export const area = (box: Box) => box.w * box.h;
 
@@ -73,6 +73,45 @@ function squeeze(cells: Cell[]): number {
   return Math.min(1, Math.max(0, worst - SQUEEZE.free) / SQUEEZE.span);
 }
 
+/** The most squeezed-looking cell: long and thin, with its photo cropped to fit. */
+function narrow(cells: Cell[], canvasAspect: number): number {
+  const shortfalls = cells.map(({ rect, crop }) => {
+    if (area(crop) > 0.95) return 0;
+    const shape = (rect.w / rect.h) * canvasAspect;
+    return (NARROW.limit - Math.min(shape, 1 / shape)) / NARROW.span;
+  });
+  return Math.min(1, Math.max(0, ...shortfalls));
+}
+
+const isGroup = (subjects: Subject[]) => headsOf(subjects).filter((h) => h.isFace).length >= ALIKE.groupFaces;
+
+function alike(a: ScoredPhoto, b: ScoredPhoto): boolean {
+  if (isGroup(a.subjects) && isGroup(b.subjects)) return true;
+  if (!a.look || !b.look) return false;
+  const difference = a.look.reduce((sum, value, i) => sum + Math.abs(value - b.look![i]), 0) / a.look.length;
+  return difference < ALIKE.difference;
+}
+
+/** Whether two cells share a stretch of edge. */
+function touching(a: Box, b: Box): boolean {
+  const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return (Math.abs(overlapX) < 1e-6 && overlapY > 1e-6) || (Math.abs(overlapY) < 1e-6 && overlapX > 1e-6);
+}
+
+/** The worst pair of similar photos placed next to each other. */
+function lookalikes(photos: ScoredPhoto[], cells: Cell[]): number {
+  let worst = 0;
+  for (let i = 0; i < cells.length; i++) {
+    for (let j = i + 1; j < cells.length; j++) {
+      if (!touching(cells[i].rect, cells[j].rect) || !alike(photos[i], photos[j])) continue;
+      const [small, big] = [area(cells[i].rect), area(cells[j].rect)].sort((a, b) => a - b);
+      worst = Math.max(worst, big / small >= ALIKE.unequalRatio ? ALIKE.unequal : 1);
+    }
+  }
+  return worst;
+}
+
 /** Cells that show a blurred surround, charged more the more of the cell is blur. */
 function blurFill(cells: Cell[]): number {
   const blurred = cells.map(({ rect, image }) =>
@@ -131,7 +170,7 @@ function imbalance(photos: ScoredPhoto[], cells: Cell[]): number {
  * `photos[i]` is the photo shown in `cells[i]`.
  * The breakdown holds the points lost to each penalty.
  */
-export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
+export function scoreCells(photos: ScoredPhoto[], cells: Cell[], canvasAspect = 1) {
   const penalties: Record<Penalty, number> = {
     faceCut: faceCut(photos, cells),
     subjectCut: subjectCut(photos, cells),
@@ -140,6 +179,9 @@ export function scoreCells(photos: ScoredPhoto[], cells: Cell[]) {
     smallSubject: smallSubject(photos, cells),
     imbalance: imbalance(photos, cells),
     blurFill: blurFill(cells),
+    narrow: narrow(cells, canvasAspect),
+    // With only two photos there is no keeping them apart.
+    lookalikes: cells.length > 2 ? lookalikes(photos, cells) : 0,
   };
 
   const breakdown: Record<string, number> = {};

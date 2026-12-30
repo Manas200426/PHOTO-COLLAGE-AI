@@ -72,3 +72,32 @@ describe('claimOnSpace', () => {
     expect(claimOnSpace([face(0.1)])).toBeGreaterThan(claimOnSpace([]));
   });
 });
+
+describe('narrow cells', () => {
+  const square = (w: number): Cell => ({ photoId: 'a', rect: { x: 0, y: 0, w, h: 1 }, crop: { x: 0, y: 0, w, h: 1 } });
+
+  it('charges a cropped photo in a thin strip', () => {
+    expect(scoreCells([photo()], [square(0.3)]).breakdown.narrow).toBeGreaterThan(10);
+    expect(scoreCells([photo()], [square(0.6)]).breakdown.narrow).toBe(0);
+  });
+
+  it('does not charge a thin cell that shows its whole photo', () => {
+    expect(scoreCells([photo()], [{ ...square(0.3), crop: full }]).breakdown.narrow).toBe(0);
+  });
+});
+
+describe('similar photos', () => {
+  const group = photo([face(0.05, 0.2), face(0.4, 0.2), face(0.75, 0.2)]);
+  const columns = [cell(0), cell(1), cell(2)];
+
+  it('charges for two group photos next to each other', () => {
+    expect(scoreCells([group, group, photo()], columns).breakdown.lookalikes).toBeGreaterThan(0);
+    expect(scoreCells([group, photo(), group], columns).breakdown.lookalikes).toBe(0);
+  });
+
+  it('tells similar photos by their colors', () => {
+    const tinted = (value: number): ScoredPhoto => ({ ...photo(), look: Array(192).fill(value) });
+    expect(scoreCells([tinted(100), tinted(110), tinted(200)], columns).breakdown.lookalikes).toBeGreaterThan(0);
+    expect(scoreCells([tinted(100), tinted(200), tinted(110)], columns).breakdown.lookalikes).toBe(0);
+  });
+});

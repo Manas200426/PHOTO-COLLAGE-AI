@@ -16,6 +16,8 @@ const LABELS: Record<string, string> = {
   smallSubject: 'Subjects too small',
   imbalance: 'Space not matching importance',
   blurFill: 'Whole photo shown on blur',
+  narrow: 'Very narrow frame',
+  lookalikes: 'Similar photos side by side',
 };
 
 type Props = {

@@ -18,7 +18,9 @@ export const PENALTY_WEIGHTS = {
   squeeze: 20,
   smallSubject: 10,
   imbalance: 5,
-  blurFill: 40,
+  blurFill: 80,
+  narrow: 15,
+  lookalikes: 8,
 };
 
 export type Penalty = keyof typeof PENALTY_WEIGHTS;
@@ -43,7 +45,20 @@ export const EXTRA_HEAD = { weight: 0.25, limit: 4 };
 export const MAX_CUT = { face: 0.05, hair: 0.25, head: 0.15, pet: 0.25, focus: 0.05 };
 
 /** Part of the blur penalty charged for any blurred cell, however thin the blur. */
-export const BLUR_BASE = 0.5;
+export const BLUR_BASE = 0.7;
+
+/**
+ * A cropped photo in a cell whose short side is under `limit` of its long side looks
+ * squeezed. Charged in full `span` below that.
+ */
+export const NARROW = { limit: 0.5, span: 0.2 };
+
+/**
+ * Photos that look alike should not be neighbors. Two group photos count as alike, as
+ * do two whose thumbnails differ by less than `difference` (of 255) on average.
+ * Neighbors of clearly different size count for `unequal` as much as twins.
+ */
+export const ALIKE = { groupFaces: 3, difference: 22, unequalRatio: 1.5, unequal: 0.4 };
 
 /**
  * With more than three photos, uneven sizes are what spoils a collage, so imbalance
