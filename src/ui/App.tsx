@@ -125,6 +125,9 @@ export function App() {
           </div>
         </details>
       )}
+      <footer>
+        <a href="/privacy.html">Privacy</a>
+      </footer>
     </main>
   );
 }

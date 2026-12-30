@@ -197,3 +197,8 @@ fieldset:disabled {
     font-size: 1.5rem;
   }
 }
+
+footer {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
